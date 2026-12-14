@@ -36,8 +36,16 @@ jobs:
 
       - name: Build (Next.js static export)
         env:
-          NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
+          NEXT_PUBLIC_BASE_PATH: ${{ vars.CUSTOM_DOMAIN == '' && format('/{0}', github.event.repository.name) || '' }}
+          NEXT_PUBLIC_SITE_URL: ${{ vars.SITE_URL }}
+          NEXT_PUBLIC_API_URL: ${{ vars.API_URL }}
           NEXT_PUBLIC_CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL }}
+          NEXT_PUBLIC_CONTACT_PHONE: ${{ vars.CONTACT_PHONE }}
+          NEXT_PUBLIC_WHATSAPP_NUMBER: ${{ vars.WHATSAPP_NUMBER }}
+          NEXT_PUBLIC_LEGAL_NAME: ${{ vars.LEGAL_NAME }}
+          NEXT_PUBLIC_NIT: ${{ vars.NIT }}
+          NEXT_PUBLIC_CITY: ${{ vars.CITY }}
+          NEXT_PUBLIC_ADDRESS: ${{ vars.ADDRESS }}
         run: npx next build
 
       - name: Add .nojekyll

@@ -1,204 +1,370 @@
 @import "tailwindcss";
 
+/* Dark mode is class-based: <html class="dark"> (toggle + localStorage). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ------------------------------------------------------------------
+   AJ SYSTEM — design tokens
+   Palette taken from the logo ring: cyan → azure → indigo → violet → magenta
+   ------------------------------------------------------------------ */
+:root {
+  --brand-cyan: #1ccaed;
+  --brand-azure: #2f7bff;
+  --brand-indigo: #3845c4;
+  --brand-violet: #7a3cf0;
+  --brand-purple: #a43be8;
+  --brand-magenta: #c824e4;
+
+  --grad-brand: linear-gradient(
+    120deg,
+    var(--brand-cyan) 0%,
+    var(--brand-azure) 30%,
+    var(--brand-indigo) 55%,
+    var(--brand-violet) 78%,
+    var(--brand-magenta) 100%
+  );
+
+  /* Light theme (default) */
+  --bg: #ffffff;
+  --bg-soft: #f5f7fc;
+  --surface: rgba(255, 255, 255, 0.82);
+  --surface-solid: #ffffff;
+  --surface-2: #eef2fa;
+  --border: #e2e7f2;
+  --border-strong: #cdd5e6;
+  --fg: #0b1230;
+  --fg-muted: #46506f;
+  --fg-subtle: #69739a;
+  /* Accent for TEXT (AA contrast on --bg) */
+  --accent: #3140c8;
+  --accent-2: #8a22b8;
+  --ring: rgba(49, 64, 200, 0.45);
+  --shadow-color: 222 47% 20%;
+  --backdrop-opacity: 0.1;
+  --hero-overlay: linear-gradient(
+    100deg,
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(255, 255, 255, 0.88) 38%,
+    rgba(255, 255, 255, 0.45) 70%,
+    rgba(255, 255, 255, 0.2) 100%
+  );
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #050816;
+  --bg-soft: #080d22;
+  --surface: rgba(12, 18, 44, 0.72);
+  --surface-solid: #0b1129;
+  --surface-2: #111a3a;
+  --border: #1c2650;
+  --border-strong: #2a3770;
+  --fg: #eef2ff;
+  --fg-muted: #a8b3d1;
+  --fg-subtle: #7c88ad;
+  --accent: #5fe0ff;
+  --accent-2: #d98bff;
+  --ring: rgba(95, 224, 255, 0.5);
+  --shadow-color: 230 80% 2%;
+  --backdrop-opacity: 0.16;
+  --hero-overlay: linear-gradient(
+    100deg,
+    rgba(5, 8, 22, 0.95) 0%,
+    rgba(5, 8, 22, 0.86) 38%,
+    rgba(5, 8, 22, 0.5) 70%,
+    rgba(5, 8, 22, 0.3) 100%
+  );
+  color-scheme: dark;
+}
+
 @theme inline {
-  --color-background: #000000;
-  --color-foreground: #ededed;
-  --color-surface: #0a0a0a;
-  --color-surface-2: #111111;
-  --color-border: #1f1f1f;
-  --color-border-strong: #2a2a2a;
-  --color-muted: #6b6b6b;
-  --color-subtle: #9a9a9a;
-  --color-accent: #22d3ff;
-  --color-accent-dim: rgba(34, 211, 255, 0.15);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-bg: var(--bg);
+  --color-bg-soft: var(--bg-soft);
+  --color-surface: var(--surface);
+  --color-surface-solid: var(--surface-solid);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-accent: var(--accent);
+  --color-accent-2: var(--accent-2);
+
+  --color-brand-cyan: var(--brand-cyan);
+  --color-brand-azure: var(--brand-azure);
+  --color-brand-indigo: var(--brand-indigo);
+  --color-brand-violet: var(--brand-violet);
+  --color-brand-purple: var(--brand-purple);
+  --color-brand-magenta: var(--brand-magenta);
+
+  /* Typography: Montserrat (display) · Inter (body) · Century Gothic (gothic) · Orbitron (tech) */
+  --font-display: var(--font-montserrat), "Montserrat", system-ui, sans-serif;
+  --font-sans: var(--font-inter), "Inter", system-ui, sans-serif;
+  --font-gothic: "Century Gothic", "CenturyGothic", "AppleGothic",
+    var(--font-didact), "Didact Gothic", var(--font-inter), sans-serif;
+  --font-tech: var(--font-orbitron), "Orbitron", var(--font-montserrat),
+    sans-serif;
+
+  --animate-fade-up: fade-up 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-spin-slow: spin 28s linear infinite;
+  --animate-spin-slower: spin 48s linear infinite reverse;
+  --animate-pulse-dot: pulse-dot 2.2s ease-out infinite;
+  --animate-marquee: marquee 40s linear infinite;
+  --animate-kenburns: kenburns 14s ease-out both;
 }
 
-html,
-body {
-  background: #000000;
-  color: #ededed;
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+/* ------------------------------------------------------------------ */
+/* Base                                                                */
+/* ------------------------------------------------------------------ */
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5.5rem;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    transition:
+      background-color 0.4s ease,
+      color 0.4s ease;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--brand-violet) 35%, transparent);
+    color: var(--fg);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
 }
 
-::selection {
-  background: rgba(34, 211, 255, 0.35);
-  color: #fff;
+/* ------------------------------------------------------------------ */
+/* Components / utilities                                              */
+/* ------------------------------------------------------------------ */
+@utility text-gradient {
+  background: var(--grad-brand);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
-.grid-bg {
+@utility bg-gradient-brand {
+  background-image: var(--grad-brand);
+}
+
+/* Glass surface that lets the ambient photo backdrop show through */
+@utility glass {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+}
+
+/* 1px gradient border using mask */
+@utility border-gradient {
+  position: relative;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: 1px;
+    border-radius: inherit;
+    background: var(--grad-brand);
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+}
+
+@utility shadow-soft {
+  box-shadow:
+    0 1px 2px hsl(var(--shadow-color) / 0.06),
+    0 8px 24px -6px hsl(var(--shadow-color) / 0.12);
+}
+
+@utility shadow-lift {
+  box-shadow:
+    0 2px 4px hsl(var(--shadow-color) / 0.06),
+    0 22px 50px -12px hsl(var(--shadow-color) / 0.28);
+}
+
+@utility glow-brand {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--brand-azure) 30%, transparent),
+    0 10px 40px -8px color-mix(in srgb, var(--brand-violet) 55%, transparent);
+}
+
+/* Logo glow (the raster logo has no baked glow) */
+@utility logo-glow {
+  filter: drop-shadow(0 0 10px rgba(28, 202, 237, 0.45))
+    drop-shadow(0 0 26px rgba(122, 60, 240, 0.35));
+}
+
+/* Technical grid background */
+@utility bg-grid-tech {
   background-image:
-    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
-  background-size: 48px 48px;
+    linear-gradient(
+      to right,
+      color-mix(in srgb, var(--fg) 6%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--fg) 6%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 44px 44px;
 }
 
-.dot-bg {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+@utility bg-dots-tech {
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--fg) 14%, transparent) 1px,
+    transparent 1px
+  );
   background-size: 18px 18px;
 }
 
-.card-glow {
-  position: relative;
+@utility mask-fade-b {
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  mask-image: linear-gradient(to bottom, #000 55%, transparent);
 }
 
-.card-glow::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1px;
-  background: linear-gradient(180deg, rgba(34, 211, 255, 0.4), rgba(34, 211, 255, 0));
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  pointer-events: none;
+@utility mask-fade-x {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 10%,
+    #000 90%,
+    transparent
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 10%,
+    #000 90%,
+    transparent
+  );
+}
+
+/* Kicker / eyebrow label in the tech font */
+@utility kicker {
+  font-family: var(--font-tech);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+/* Scroll-reveal (see components/ui/Reveal.tsx) */
+.reveal {
   opacity: 0;
-  transition: opacity 0.4s ease;
+  transform: translateY(18px);
+  transition:
+    opacity 0.8s cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: var(--reveal-delay, 0ms);
 }
-
-.card-glow:hover::before {
+.reveal[data-visible="true"] {
   opacity: 1;
+  transform: none;
 }
 
-@keyframes float-slow {
-
+/* ------------------------------------------------------------------ */
+/* Keyframes                                                           */
+/* ------------------------------------------------------------------ */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes float {
   0%,
   100% {
-    transform: translateY(0)
+    transform: translateY(0);
   }
-
   50% {
-    transform: translateY(-8px)
+    transform: translateY(-10px);
   }
 }
-
-.animate-float-slow {
-  animation: float-slow 6s ease-in-out infinite;
-}
-
-@keyframes pulse-ring {
+@keyframes pulse-dot {
   0% {
-    transform: scale(0.6);
-    opacity: 0.8
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand-cyan) 60%, transparent);
   }
-
   100% {
-    transform: scale(2.4);
-    opacity: 0
+    box-shadow: 0 0 0 12px transparent;
+  }
+}
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes kenburns {
+  from {
+    transform: scale(1.12) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+@keyframes dash {
+  to {
+    stroke-dashoffset: -200;
   }
 }
 
-.animate-pulse-ring {
-  animation: pulse-ring 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-}
-
-/* Per-area accent tokens — applied via inline style on area scope */
-.area-scope {
-  --area: #22d3ff;
-  --area-dim: rgba(34, 211, 255, 0.18);
-  --area-soft: rgba(34, 211, 255, 0.06);
-}
-
-/* Shimmer line across cards */
-@keyframes shimmer {
-  0%   { transform: translateX(-100%) }
-  100% { transform: translateX(200%)  }
-}
-.shimmer-line::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.06) 50%,
-    transparent 100%
-  );
-  transform: translateX(-100%);
-  pointer-events: none;
-}
-.group:hover .shimmer-line::after {
-  animation: shimmer 1.4s ease-out;
-}
-
-/* Soft entrance for staggered cards */
-@keyframes fade-up {
-  0%   { opacity: 0; transform: translateY(12px) }
-  100% { opacity: 1; transform: translateY(0)    }
-}
-.animate-fade-up {
-  animation: fade-up 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-
-/* Slowly drifting gradient — used as area card background */
-@keyframes drift {
-  0%, 100% { background-position: 0% 50%   }
-  50%      { background-position: 100% 50% }
-}
-.animate-drift {
-  background-size: 200% 200%;
-  animation: drift 12s ease-in-out infinite;
-}
-
-/* Rotating glyph (subtle) */
-@keyframes spin-slow {
-  to { transform: rotate(360deg) }
-}
-.animate-spin-slow {
-  animation: spin-slow 14s linear infinite;
-}
-
-/* Conic gradient ring for area icons */
-.area-ring {
-  background: conic-gradient(
-    from 140deg,
-    var(--area) 0deg,
-    transparent 90deg,
-    var(--area-dim) 220deg,
-    transparent 320deg,
-    var(--area) 360deg
-  );
-}
-
-/* Card border glow keyed to area color */
-.area-card {
-  position: relative;
-  isolation: isolate;
-}
-.area-card::after {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  padding: 1px;
-  background: linear-gradient(180deg, var(--area-dim), transparent 60%);
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-          mask-composite: exclude;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.45s ease;
-}
-.area-card:hover::after {
-  opacity: 1;
-}
-
-/* Tiny breathing dot used in status chips */
-@keyframes breathe {
-  0%, 100% { opacity: 1   }
-  50%      { opacity: 0.35 }
-}
-.animate-breathe {
-  animation: breathe 2.4s ease-in-out infinite;
+/* ------------------------------------------------------------------ */
+/* Accessibility: reduced motion                                       */
+/* ------------------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
 }
