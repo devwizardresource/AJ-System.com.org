@@ -4,12 +4,14 @@ import { cn } from "@/lib/asset";
 
 /**
  * Numbered section of a service detail page. The scroll margin clears the
- * fixed navbar plus the sticky in-page nav on mobile.
+ * fixed navbar plus the sticky in-page nav on mobile. `kickerShort` replaces
+ * the kicker below `sm` so the Tektur label stays on one line at 360px.
  */
 export default function DetailSection({
   id,
   index,
   kicker,
+  kickerShort,
   title,
   Icon,
   children,
@@ -18,6 +20,7 @@ export default function DetailSection({
   id: string;
   index: number;
   kicker: string;
+  kickerShort?: string;
   title: ReactNode;
   Icon: (p: IconProps) => React.ReactElement;
   children: ReactNode;
@@ -31,10 +34,17 @@ export default function DetailSection({
           <Icon gradient className="h-6 w-6" />
         </span>
         <div className="min-w-0">
-          <p className="kicker flex items-center gap-2">
+          <p className="kicker flex items-center gap-2 tracking-[0.14em] sm:tracking-[0.18em]">
             <span className="text-fg-subtle">{String(index).padStart(2, "0")}</span>
-            <span aria-hidden className="h-px w-5 bg-gradient-brand" />
-            {kicker}
+            <span aria-hidden className="h-px w-5 shrink-0 bg-gradient-brand" />
+            {kickerShort ? (
+              <>
+                <span className="sm:hidden">{kickerShort}</span>
+                <span className="hidden sm:inline">{kicker}</span>
+              </>
+            ) : (
+              kicker
+            )}
           </p>
           <h2 id={headingId} className="mt-2 font-display text-2xl leading-tight font-bold tracking-tight text-fg sm:text-3xl">
             {title}

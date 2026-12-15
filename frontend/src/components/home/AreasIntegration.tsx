@@ -1,7 +1,31 @@
 import { ButtonLink, Container, Section, SectionHeading } from "@/components/ui/primitives";
 import Reveal from "@/components/ui/Reveal";
-import IntegrationDiagram from "./parts/IntegrationDiagram";
+import { AREAS, type AreaId } from "@/content/areas";
+import { SERVICES } from "@/content/services";
+import IntegrationDiagram, { type AreaLinks } from "./parts/IntegrationDiagram";
 
+/**
+ * Per-area relations derived on the server from the service portfolio, so the
+ * client diagram does not bundle the whole catalogue (long descriptions etc.).
+ */
+function buildLinks(): AreaLinks {
+  const out = {} as AreaLinks;
+  for (const a of AREAS) {
+    const set = new Set<AreaId>();
+    for (const s of SERVICES) {
+      if (s.areaId === a.id) s.supportAreas.forEach((x) => set.add(x));
+      else if (s.supportAreas.includes(a.id)) set.add(s.areaId);
+    }
+    set.delete(a.id);
+    out[a.id] = {
+      partners: AREAS.map((x) => x.id).filter((x) => set.has(x)),
+      leads: SERVICES.filter((s) => s.areaId === a.id).map(({ slug, title }) => ({ slug, title })),
+    };
+  }
+  return out;
+}
+
+/** Home — the ONE canonical place where the six internal areas are presented. */
 export default function AreasIntegration() {
   return (
     <Section id="areas" tone="soft" aria-labelledby="areas-title" className="overflow-hidden">
@@ -15,7 +39,7 @@ export default function AreasIntegration() {
       <Container className="relative">
         <SectionHeading
           align="center"
-          kicker="Seis áreas · Una visión"
+          kicker="Integración · Una visión"
           title={
             <span id="areas-title">
               Integramos tecnología, operaciones y estrategia para <span className="text-gradient">transformar empresas.</span>
@@ -29,7 +53,7 @@ export default function AreasIntegration() {
         </p>
 
         <Reveal className="mt-12 md:mt-14">
-          <IntegrationDiagram />
+          <IntegrationDiagram links={buildLinks()} />
         </Reveal>
 
         <div className="mt-12 flex justify-center">

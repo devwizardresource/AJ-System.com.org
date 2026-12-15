@@ -45,30 +45,3 @@ export function AreaBadge({
     </span>
   );
 }
-
-/** Compact row of coloured area icons (e.g. supporting areas on a card). */
-export function AreaDots({ ids, label = "Con apoyo de" }: { ids: AreaId[]; label?: string }) {
-  if (!ids.length) return null;
-  return (
-    <div className="flex items-center gap-2">
-      <span className="font-tech text-[0.6rem] font-semibold tracking-[0.16em] text-fg-subtle uppercase">{label}</span>
-      <ul className="flex -space-x-1.5">
-        {ids.map((id) => {
-          const a = area(id);
-          const Icon = a.Icon;
-          return (
-            <li
-              key={id}
-              title={a.name}
-              className="grid h-7 w-7 place-items-center rounded-full border-2 border-bg bg-surface-solid"
-              style={{ color: a.color }}
-            >
-              <Icon className="h-3.5 w-3.5" />
-              <span className="sr-only">{a.name}</span>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
-}

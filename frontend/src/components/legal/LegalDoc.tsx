@@ -5,9 +5,10 @@ import { Container } from "@/components/ui/primitives";
 import { ArrowRightIcon, ClockIcon, ShieldCheckIcon } from "@/components/icons/BrandIcons";
 import { LEGAL_LINKS, SITE } from "@/lib/site";
 import { cn } from "@/lib/asset";
+import { LEGAL_UPDATED, LEGAL_UPDATED_ISO } from "./dates";
 import { Prose } from "./Prose";
 
-export const LEGAL_UPDATED = "13 de diciembre de 2026";
+export { LEGAL_UPDATED, LEGAL_UPDATED_ISO };
 
 export type LegalSection = { id: string; title: string; body: ReactNode };
 
@@ -60,7 +61,7 @@ export default function LegalDoc({
         <div className="flex flex-wrap gap-3">
           <span className="glass inline-flex items-center gap-2 rounded-full px-4 py-2 font-gothic text-sm text-fg-muted">
             <ClockIcon className="h-4 w-4 text-accent" />
-            Última actualización: <time dateTime="2026-12-13" className="font-semibold text-fg">{LEGAL_UPDATED}</time>
+            Última actualización: <time dateTime={LEGAL_UPDATED_ISO} className="font-semibold text-fg">{LEGAL_UPDATED}</time>
           </span>
           <span className="glass inline-flex items-center gap-2 rounded-full px-4 py-2 font-gothic text-sm text-fg-muted">
             <ShieldCheckIcon className="h-4 w-4 text-accent" />
@@ -69,7 +70,7 @@ export default function LegalDoc({
         </div>
       </PageHero>
 
-      <Container className="pb-24 md:pb-32">
+      <Container className="pt-10 pb-24 md:pt-14 md:pb-32">
         <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-16">
           {/* Table of contents */}
           <aside>

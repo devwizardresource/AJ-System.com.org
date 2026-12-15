@@ -35,7 +35,7 @@ export default function NewsTeaser() {
           </Reveal>
         </div>
 
-        <ul className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {articles.map((a, i) => (
             <li key={a.slug} className={i === 2 ? "sm:col-span-2 lg:col-span-1" : undefined}>
               <Reveal delay={i * 100} className="h-full">

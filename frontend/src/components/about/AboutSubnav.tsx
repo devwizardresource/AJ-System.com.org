@@ -17,16 +17,23 @@ export default function AboutSubnav() {
     const els = ABOUT_SECTIONS.map((s) => document.getElementById(s.id)).filter(
       (el): el is HTMLElement => el !== null,
     );
-    const visible = new Map<string, number>();
+    const visible = new Set<string>();
     const io = new IntersectionObserver(
       (entries) => {
         for (const e of entries) {
-          if (e.isIntersecting) visible.set(e.target.id, e.boundingClientRect.top);
+          if (e.isIntersecting) visible.add(e.target.id);
           else visible.delete(e.target.id);
         }
-        if (visible.size === 0) return;
-        // the section whose top is closest to the top of the viewport wins
-        const [id] = [...visible.entries()].sort((a, b) => Math.abs(a[1]) - Math.abs(b[1]))[0];
+        if (visible.size === 0) {
+          // above the first section (hero): nothing is active
+          const first = els[0];
+          if (first && first.getBoundingClientRect().top > 140) setActive("");
+          return;
+        }
+        // the lowest section that has entered the band (its heading is in the upper half) wins;
+        // read live positions, the values stored at intersection time go stale while scrolling
+        const top = (id: string) => document.getElementById(id)?.getBoundingClientRect().top ?? 0;
+        const [id] = [...visible.keys()].sort((a, b) => top(b) - top(a));
         setActive(id);
       },
       { rootMargin: "-140px 0px -55% 0px", threshold: 0 },
@@ -37,14 +44,18 @@ export default function AboutSubnav() {
 
   // keep the active chip visible on narrow screens
   useEffect(() => {
-    if (!active) return;
     const bar = barRef.current;
-    const link = bar?.querySelector<HTMLElement>(`[data-subnav="${active}"]`);
-    if (!link || !bar) return;
+    if (!bar) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!active) {
+      bar.scrollTo({ left: 0, behavior: reduce ? "auto" : "smooth" });
+      return;
+    }
+    const link = bar.querySelector<HTMLElement>(`[data-subnav="${active}"]`);
+    if (!link) return;
     const b = bar.getBoundingClientRect();
     const l = link.getBoundingClientRect();
     const left = bar.scrollLeft + (l.left - b.left) - b.width / 2 + l.width / 2;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     bar.scrollTo({ left, behavior: reduce ? "auto" : "smooth" });
   }, [active]);
 
@@ -66,13 +77,13 @@ export default function AboutSubnav() {
                   className={cn(
                     "inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 font-gothic text-sm whitespace-nowrap transition-colors duration-300",
                     isActive
-                      ? "bg-gradient-brand text-white shadow-soft"
+                      ? "bg-gradient-cta text-white shadow-soft"
                       : "text-fg-muted hover:bg-surface-2 hover:text-fg",
                   )}
                 >
                   <span
                     aria-hidden
-                    className={cn("font-tech text-[0.6rem] tracking-widest", isActive ? "text-white/80" : "text-fg-subtle")}
+                    className={cn("font-tech text-[0.6rem] tracking-[0.08em]", isActive ? "text-white/80" : "text-fg-subtle")}
                   >
                     {String(i + 1).padStart(2, "0")}
                   </span>

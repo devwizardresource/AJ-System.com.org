@@ -60,7 +60,7 @@ export default function Testimonials() {
                 <figcaption className="mt-6 flex items-center gap-3 border-t border-border pt-5">
                   <span
                     aria-hidden
-                    className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-brand font-tech text-xs font-bold text-white"
+                    className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-cta font-tech text-xs font-bold text-white"
                   >
                     {initials(t.author)}
                   </span>

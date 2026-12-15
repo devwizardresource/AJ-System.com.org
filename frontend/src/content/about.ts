@@ -7,7 +7,10 @@
  * renders them once they have a value (conditional rendering).
  *
  * Mission, vision, objectives and values are PROPOSALS written for the company
- * to review and adjust before publishing.
+ * to review and approve before launch (tracked in the README pre-launch checklist).
+ *
+ * "Seis áreas" policy: the areas are presented ONCE on the page (#areas). Copy
+ * elsewhere talks about the three business lines or "un solo equipo".
  */
 import type { AreaId } from "./areas";
 import {
@@ -74,11 +77,11 @@ export const WHO_WE_ARE = {
   title: "Una empresa de tecnología que responde por",
   titleHighlight: "todo el ciclo",
   lead:
-    "AJ System es una empresa colombiana de servicios tecnológicos, venta de equipos y software para empresas y entidades. Integramos seis áreas especializadas para que cada proyecto tenga un solo responsable, de la propuesta a la operación.",
-  // PENDIENTE: reemplazar o complementar con la historia real (año, fundadores, hitos).
+    "Somos una empresa colombiana que acompaña a empresas y entidades en todo el ciclo de su tecnología: elegir, adquirir, recibir, instalar, mantener y gestionar equipos y software.",
+  // Present-tense capabilities backed by the photos. PENDIENTE: complementar con la historia real (año, fundadores, hitos) cuando la empresa la apruebe.
   paragraphs: [
-    "Nuestra trayectoria se ha construido en campo: recibiendo lotes de equipos, organizándolos en bodega, alistándolos, transportándolos e instalándolos puesto a puesto en las sedes de nuestros clientes. Esa experiencia operativa es la base de cómo trabajamos hoy.",
-    "Con el tiempo organizamos la compañía en seis áreas que trabajan como un solo equipo —Gerencia, Ingeniería, Logística, Soporte Técnico, Jurídica y Contabilidad— para que la parte técnica, la operativa y la administrativa avancen al mismo ritmo y con la misma información.",
+    "Recibimos, organizamos, alistamos, transportamos e instalamos equipos puesto a puesto en las sedes de nuestros clientes. Ese trabajo en campo es la base de cómo atendemos cada proyecto.",
+    "La parte técnica, la operativa y la administrativa avanzan al mismo ritmo y con la misma información, para que tengas un solo interlocutor durante todo el proyecto.",
   ],
   activityTitle: "Nuestra actividad principal",
   activities: [
@@ -104,7 +107,7 @@ export const STATEMENTS: Statement[] = [
     label: "Misión",
     title: "Lo que hacemos cada día",
     text:
-      "Proveer a empresas y entidades soluciones tecnológicas integrales —equipos, servicios y software— con un modelo de trabajo que une la gestión, la ingeniería, la logística, el soporte, el respaldo jurídico y el control financiero, para entregar a tiempo, con calidad y con total transparencia.",
+      "Proveer a empresas y entidades soluciones tecnológicas integrales —equipos, servicios y software— respondiendo por todo el ciclo, para entregar a tiempo, con calidad y con total transparencia.",
     Icon: CompassIcon,
   },
   {
@@ -186,7 +189,7 @@ export const VALUES: Item[] = [
   {
     id: "integracion",
     title: "Trabajo integrado",
-    description: "Seis áreas, un solo equipo. Compartimos información y objetivos para avanzar sin reprocesos.",
+    description: "Compartimos información y objetivos entre todas las áreas para avanzar sin reprocesos.",
     Icon: NodesIcon,
   },
   {
@@ -204,7 +207,7 @@ export const VALUES: Item[] = [
 ];
 
 /* ------------------------------------------------------------------ */
-/* Integración de las seis áreas — ciclo de una solicitud              */
+/* Áreas — role of each one in the cycle of a request (order = ring)   */
 /* ------------------------------------------------------------------ */
 export const AREA_FLOW: { areaId: AreaId; step: string }[] = [
   { areaId: "gerencia", step: "Recibe la necesidad, define el alcance y presenta la propuesta." },
@@ -219,9 +222,9 @@ export const AREA_FLOW: { areaId: AreaId; step: string }[] = [
 /* Nuestro trabajo                                                     */
 /* ------------------------------------------------------------------ */
 /**
- * Types of organizations served. PENDIENTE: validar con la empresa que esta
- * lista corresponde a los sectores efectivamente atendidos (sin nombres de
- * clientes salvo autorización expresa).
+ * Target market — types of organizations the services are aimed at (worded as
+ * target, not track record). PENDIENTE: validar con la empresa y quitar los que
+ * no apliquen (sin nombres de clientes salvo autorización expresa).
  */
 export const SECTORS: Item[] = [
   { id: "publico", title: "Entidades públicas", description: "Dotación y renovación tecnológica de sedes y dependencias.", Icon: InstitutionIcon },
@@ -236,7 +239,6 @@ export type WorkStep = {
   id: string;
   title: string;
   description: string;
-  areas: AreaId[];
   /** Two real photos (first is the main one) */
   photos: [string, string];
 };
@@ -248,7 +250,6 @@ export const WORK_STEPS: WorkStep[] = [
     title: "Recepción y descargue",
     description:
       "Recibimos los lotes de equipos directamente del transporte de carga. Coordinamos el descargue con montacargas o de forma manual y verificamos cantidades y estado del embalaje frente a la orden.",
-    areas: ["logistica", "gerencia"],
     photos: ["descargue-montacargas", "equipo-descargue-camion"],
   },
   {
@@ -256,7 +257,6 @@ export const WORK_STEPS: WorkStep[] = [
     title: "Bodega e inventario",
     description:
       "Organizamos las estibas en bodega, registramos cada equipo por serial y mantenemos el inventario controlado hasta el momento del despacho.",
-    areas: ["logistica", "contabilidad"],
     photos: ["bodega-inventario", "cajas-hp-detalle"],
   },
   {
@@ -264,7 +264,6 @@ export const WORK_STEPS: WorkStep[] = [
     title: "Alistamiento y configuración",
     description:
       "Preparamos los equipos según el requerimiento del cliente: rotulado, agrupación por sede o por usuario y, cuando aplica, configuración previa para que lleguen listos para usar.",
-    areas: ["ingenieria", "logistica"],
     photos: ["lote-portatiles-mesa", "bodega-alistamiento"],
   },
   {
@@ -272,7 +271,6 @@ export const WORK_STEPS: WorkStep[] = [
     title: "Transporte y última milla",
     description:
       "Cargamos y transportamos los equipos hasta cada sede, cuidando el embalaje y la secuencia de entrega acordada con el cliente.",
-    areas: ["logistica"],
     photos: ["cargue-vehiculo-entrega", "entrega-vehiculo"],
   },
   {
@@ -280,7 +278,6 @@ export const WORK_STEPS: WorkStep[] = [
     title: "Entrega en empresas y entidades",
     description:
       "Llevamos los equipos hasta el lugar de uso —puesto a puesto si es necesario— y verificamos la entrega junto al responsable designado por el cliente.",
-    areas: ["logistica", "juridica"],
     photos: ["entrega-carro-plataforma", "estibas-oficina"],
   },
   {
@@ -288,7 +285,6 @@ export const WORK_STEPS: WorkStep[] = [
     title: "Instalación de puestos de trabajo",
     description:
       "Instalamos y ponemos en marcha computadores, equipos todo en uno, impresoras y periféricos, y dejamos cada puesto operativo, con el soporte disponible después de la entrega.",
-    areas: ["soporte", "ingenieria"],
     photos: ["puesto-todo-en-uno-01", "puestos-alistamiento-02"],
   },
 ];
@@ -300,7 +296,7 @@ export const DIFFERENTIATORS: Item[] = [
   {
     id: "integral",
     title: "Un solo responsable de punta a punta",
-    description: "Seis áreas integradas atienden tu proyecto completo: propuesta, contrato, suministro, instalación, soporte y facturación.",
+    description: "Atendemos tu proyecto completo con un mismo interlocutor: propuesta, contrato, suministro, instalación, soporte y facturación.",
     Icon: NodesIcon,
   },
   {
@@ -349,8 +345,7 @@ export const ABOUT_SECTIONS = [
   { id: "mision-vision", label: "Misión y visión" },
   { id: "objetivos", label: "Objetivos" },
   { id: "valores", label: "Valores" },
-  { id: "areas", label: "Seis áreas" },
+  { id: "areas", label: "Cómo nos organizamos" },
   { id: "trabajo", label: "Nuestro trabajo" },
   { id: "diferenciadores", label: "Diferenciadores" },
-  { id: "liderazgo", label: "Liderazgo" },
 ] as const;

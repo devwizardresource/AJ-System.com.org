@@ -21,9 +21,10 @@ const arc = (from: number, to: number, r: number) => {
 };
 
 /**
- * Original SVG: the six areas as coloured segments of a logo-like ring around
+ * Original SVG (used once, in the #areas section of /nosotros/): the areas as coloured segments of a logo-like ring around
  * the brand mark, with a clockwise flow track that shows how a request moves
- * across areas. Decorative motion stops under prefers-reduced-motion (global CSS).
+ * across areas. The 01–06 labels match the numbered area cards below it.
+ * Decorative motion stops under prefers-reduced-motion (global CSS).
  */
 export default function IntegrationRing({ className }: { className?: string }) {
   const nodes = AREA_FLOW.map((f, i) => {
@@ -33,18 +34,18 @@ export default function IntegrationRing({ className }: { className?: string }) {
   });
 
   return (
-    <div className={cn("relative mx-auto aspect-square w-full max-w-[520px]", className)}>
+    <div className={cn("relative mx-auto aspect-square w-full max-w-[22rem] sm:max-w-[26rem] lg:max-w-[28rem]", className)}>
       <svg
         viewBox="0 0 440 440"
         className="h-full w-full overflow-visible"
         role="img"
         aria-labelledby="int-ring-title int-ring-desc"
       >
-        <title id="int-ring-title">Integración de las seis áreas de AJ System</title>
+        <title id="int-ring-title">Cómo se integran las áreas de AJ System</title>
         <desc id="int-ring-desc">
-          Anillo con seis segmentos de color alrededor del logotipo: Gerencia, Ingeniería, Logística, Soporte Técnico,
-          Jurídica y Contabilidad. Una línea interior recorre las áreas en el sentido de las agujas del reloj para
-          representar el ciclo de una solicitud, y cada área se conecta con el centro.
+          Anillo de segmentos de color alrededor del logotipo, numerados del 01 al 06 en el orden en que una solicitud
+          recorre la compañía: Gerencia, Ingeniería, Logística, Soporte Técnico, Jurídica y Contabilidad. Una línea
+          interior recorre las áreas en el sentido de las agujas del reloj y cada área se conecta con el centro.
         </desc>
         <defs>
           <radialGradient id="int-hub" cx="50%" cy="42%" r="60%">
@@ -155,9 +156,9 @@ export default function IntegrationRing({ className }: { className?: string }) {
                 textAnchor="middle"
                 dominantBaseline="middle"
                 className="fill-fg-muted font-tech"
-                fontSize={12}
+                fontSize={13}
                 fontWeight={700}
-                letterSpacing="0.12em"
+                letterSpacing="0.08em"
               >
                 {String(n.i + 1).padStart(2, "0")}
               </text>
@@ -168,7 +169,7 @@ export default function IntegrationRing({ className }: { className?: string }) {
 
       {/* Brand mark at the centre */}
       <div className="pointer-events-none absolute top-1/2 left-1/2 w-[24%] -translate-x-1/2 -translate-y-1/2">
-        <BrandLogo size={140} glow className="h-auto w-full" />
+        <BrandLogo size={140} glow sizes="(min-width: 1024px) 220px, 160px" className="h-auto w-full" />
       </div>
     </div>
   );

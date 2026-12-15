@@ -5,10 +5,14 @@
 
 Both writes are serialised with a process-wide lock; SQLite runs in WAL mode
 with a busy timeout so several worker processes can share the same file.
+
+Both files hold personal data (Ley 1581 de 2012), so they are created
+owner-only: directories 0700, files 0600.
 """
 
 import json
 import logging
+import os
 import secrets
 import sqlite3
 import threading
@@ -31,6 +35,7 @@ CREATE TABLE IF NOT EXISTS contact_submissions (
     message     TEXT NOT NULL,
     consent     INTEGER NOT NULL,
     consent_at  TEXT NOT NULL,
+    marketing_opt_in INTEGER NOT NULL DEFAULT 0,
     elapsed_ms  INTEGER NOT NULL,
     page        TEXT NOT NULL DEFAULT '',
     ip_hash     TEXT NOT NULL,
@@ -40,6 +45,15 @@ CREATE TABLE IF NOT EXISTS contact_submissions (
 );
 CREATE INDEX IF NOT EXISTS idx_contact_created_at ON contact_submissions (created_at);
 """
+
+#: Columns added after the first release: (name, DDL). Applied with ALTER TABLE
+#: on start-up so existing databases keep working.
+_MIGRATIONS = (("marketing_opt_in", "INTEGER NOT NULL DEFAULT 0"),)
+
+_BOOL_COLUMNS = ("consent", "marketing_opt_in")
+
+_DIR_MODE = 0o700
+_FILE_MODE = 0o600
 
 _COLUMNS = (
     "id",
@@ -53,6 +67,7 @@ _COLUMNS = (
     "message",
     "consent",
     "consent_at",
+    "marketing_opt_in",
     "elapsed_ms",
     "page",
     "ip_hash",
@@ -68,17 +83,35 @@ def new_reference(now: datetime | None = None) -> str:
     return f"AJS-{now:%Y%m%d}-{secrets.token_hex(3).upper()}"
 
 
+def _touch_private(path: Path) -> None:
+    """Create `path` if missing and make sure it is readable by the owner only."""
+    try:
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT, _FILE_MODE)
+        os.close(fd)
+        os.chmod(path, _FILE_MODE)
+    except OSError:
+        logger.warning("Could not restrict permissions of %s", path, exc_info=True)
+
+
 class ContactStore:
     def __init__(self, db_path: Path, log_path: Path) -> None:
         self.db_path = Path(db_path)
         self.log_path = Path(log_path)
         self._lock = threading.Lock()
-        self.db_path.parent.mkdir(parents=True, exist_ok=True)
-        self.log_path.parent.mkdir(parents=True, exist_ok=True)
+        for directory in {self.db_path.parent, self.log_path.parent}:
+            directory.mkdir(mode=_DIR_MODE, parents=True, exist_ok=True)
+        # Create the database file owner-only before SQLite opens it; SQLite
+        # gives the -wal / -shm side files the same permissions.
+        _touch_private(self.db_path)
+        _touch_private(self.log_path)
         conn = self._connect()
         try:
             conn.execute("PRAGMA journal_mode=WAL")
             conn.executescript(_SCHEMA)
+            existing = {row["name"] for row in conn.execute("PRAGMA table_info(contact_submissions)")}
+            for name, ddl in _MIGRATIONS:
+                if name not in existing:
+                    conn.execute(f"ALTER TABLE contact_submissions ADD COLUMN {name} {ddl}")
         finally:
             conn.close()
 
@@ -98,7 +131,8 @@ class ContactStore:
             "status": "nuevo",
             **fields,
         }
-        record["consent"] = 1 if record.get("consent") else 0
+        for col in _BOOL_COLUMNS:
+            record[col] = 1 if record.get(col) else 0
 
         with self._lock:
             conn = self._connect()
@@ -120,7 +154,8 @@ class ContactStore:
                 conn.close()
 
             try:
-                with self.log_path.open("a", encoding="utf-8") as fh:
+                fd = os.open(self.log_path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, _FILE_MODE)
+                with os.fdopen(fd, "a", encoding="utf-8") as fh:
                     audit = {col: record.get(col, "") for col in _COLUMNS}
                     audit["event"] = "contact.created"
                     fh.write(json.dumps(audit, ensure_ascii=False) + "\n")
@@ -128,7 +163,8 @@ class ContactStore:
                 # The row is already in SQLite; a failing audit log must not lose it.
                 logger.exception("Could not append to audit log %s", self.log_path)
 
-        record["consent"] = bool(record["consent"])
+        for col in _BOOL_COLUMNS:
+            record[col] = bool(record[col])
         return record
 
     def latest(self, limit: int = 50) -> list[dict[str, Any]]:
@@ -143,7 +179,8 @@ class ContactStore:
         items = []
         for row in rows:
             item = dict(row)
-            item["consent"] = bool(item["consent"])
+            for col in _BOOL_COLUMNS:
+                item[col] = bool(item[col])
             items.append(item)
         return items
 

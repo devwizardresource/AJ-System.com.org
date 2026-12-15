@@ -1,7 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type TouchEvent } from "react";
-import { PHOTOS, PHOTO_CATEGORIES, photo, photoSrc, type Photo, type PhotoCategory } from "@/content/media";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type KeyboardEvent,
+  type MouseEvent,
+  type TouchEvent,
+} from "react";
+import { PHOTO_CATEGORIES, galleryPhotos, photo, photoSrc, type Photo, type PhotoCategory } from "@/content/media";
 import { ArrowRightIcon, CloseIcon } from "@/components/icons/BrandIcons";
 import { cn } from "@/lib/asset";
 
@@ -9,23 +19,46 @@ type Filter = PhotoCategory | "all";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
+/* "Is this a phone?" as an external store (server snapshot: desktop) */
+const MOBILE_QUERY = "(max-width: 639.98px)";
+function subscribeMobile(cb: () => void) {
+  const mq = window.matchMedia(MOBILE_QUERY);
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+}
+const getMobile = () => window.matchMedia(MOBILE_QUERY).matches;
+const getMobileServer = () => false;
+
+/** Default pool: every gallery-safe photo (third-party signage excluded, see media.ts). */
+const DEFAULT_PHOTOS = galleryPhotos();
+
 /**
- * Masonry gallery of real AJ System photos with optional category filter,
+ * Uniform-grid gallery of real AJ System photos with optional category filter,
  * "Ver más" pagination and an accessible lightbox (native modal <dialog>:
  * focus trap, Esc to close, ←/→ to navigate, swipe on touch).
  */
 export default function PhotoGallery({
   slugs,
+  photos = DEFAULT_PHOTOS,
   filterable = false,
   limit,
+  limitMobile,
   className,
 }: {
+  /** Explicit list of slugs (takes precedence over `photos`) */
   slugs?: string[];
+  /** Photo pool; defaults to galleryPhotos() */
+  photos?: Photo[];
   filterable?: boolean;
+  /** Photos shown before "Ver más" (use a multiple of 2, 3 and 4, e.g. 12) */
   limit?: number;
+  /** Smaller limit for phones (< 640px) */
+  limitMobile?: number;
   className?: string;
 }) {
-  const items = useMemo<Photo[]>(() => (slugs && slugs.length ? slugs.map(photo) : PHOTOS), [slugs]);
+  const isMobile = useSyncExternalStore(subscribeMobile, getMobile, getMobileServer);
+  const max = isMobile && limitMobile ? limitMobile : limit;
+  const items = useMemo<Photo[]>(() => (slugs && slugs.length ? slugs.map(photo) : photos), [slugs, photos]);
   const categories = useMemo(
     () => (Object.keys(PHOTO_CATEGORIES) as PhotoCategory[]).filter((c) => items.some((p) => p.category === c)),
     [items],
@@ -36,8 +69,8 @@ export default function PhotoGallery({
   const [active, setActive] = useState<number | null>(null);
 
   const filtered = useMemo(() => (filter === "all" ? items : items.filter((p) => p.category === filter)), [items, filter]);
-  const hasMore = typeof limit === "number" && limit > 0 && filtered.length > limit;
-  const visible = hasMore && !expanded ? filtered.slice(0, limit) : filtered;
+  const hasMore = typeof max === "number" && max > 0 && filtered.length > max;
+  const visible = hasMore && !expanded ? filtered.slice(0, max) : filtered;
 
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -117,6 +150,13 @@ export default function PhotoGallery({
     }
   };
 
+  // Clicks on empty areas (header row, stage, caption strip) close the lightbox;
+  // buttons, the photo and the caption text are excluded.
+  const onDialogClick = (e: MouseEvent<HTMLDialogElement>) => {
+    const t = e.target as HTMLElement;
+    if (t === e.currentTarget || t.dataset.backdrop !== undefined) close();
+  };
+
   const onTouchStart = (e: TouchEvent) => {
     const t = e.touches[0];
     touchRef.current = { x: t.clientX, y: t.clientY };
@@ -137,7 +177,7 @@ export default function PhotoGallery({
   };
 
   const showMore = () => {
-    const firstNew = limit ?? 0;
+    const firstNew = max ?? 0;
     setExpanded(true);
     requestAnimationFrame(() => itemRefs.current[firstNew]?.focus());
   };
@@ -145,7 +185,11 @@ export default function PhotoGallery({
   return (
     <div className={className}>
       {filterable && categories.length > 1 ? (
-        <div className="mb-8 flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar fotos por categoría">
+        <div
+          className="-mx-5 mb-8 flex flex-nowrap items-center gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0 [&::-webkit-scrollbar]:hidden"
+          role="group"
+          aria-label="Filtrar fotos por categoría"
+        >
           {(["all", ...categories] as Filter[]).map((c) => {
             const selected = filter === c;
             const count = c === "all" ? items.length : items.filter((p) => p.category === c).length;
@@ -156,16 +200,16 @@ export default function PhotoGallery({
                 aria-pressed={selected}
                 onClick={() => selectFilter(c)}
                 className={cn(
-                  "inline-flex h-10 items-center gap-2 rounded-full border px-4 font-gothic text-sm font-semibold transition-all duration-300",
+                  "inline-flex h-10 shrink-0 items-center gap-2 rounded-full border px-4 font-gothic text-sm font-semibold whitespace-nowrap transition-all duration-300",
                   selected
-                    ? "border-transparent bg-gradient-brand text-white shadow-soft"
+                    ? "border-transparent bg-gradient-cta text-white shadow-soft"
                     : "glass text-fg-muted hover:border-border-strong hover:text-fg",
                 )}
               >
                 {c === "all" ? "Todas" : PHOTO_CATEGORIES[c]}
                 <span
                   className={cn(
-                    "font-tech text-[0.62rem] tracking-wider",
+                    "font-tech text-[0.62rem] tracking-[0.08em]",
                     selected ? "text-white/85" : "text-fg-subtle",
                   )}
                 >
@@ -181,16 +225,16 @@ export default function PhotoGallery({
         {`Mostrando ${visible.length} de ${filtered.length} fotos`}
       </p>
 
-      <ul className="columns-2 gap-3 sm:gap-4 md:columns-3 lg:columns-4" aria-label="Galería de fotos de nuestro trabajo">
+      <ul className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4" aria-label="Galería de fotos de nuestro trabajo">
         {visible.map((p, i) => (
-          <li key={p.slug} className="mb-3 break-inside-avoid sm:mb-4">
+          <li key={p.slug}>
             <button
               ref={(el) => {
                 itemRefs.current[i] = el;
               }}
               type="button"
               onClick={() => openAt(i)}
-              className="group relative block w-full overflow-hidden rounded-2xl border border-border bg-surface-2 text-left shadow-soft transition-shadow duration-300 hover:shadow-lift"
+              className="group relative block aspect-[4/5] w-full overflow-hidden rounded-2xl border border-border bg-surface-2 text-left shadow-soft transition-shadow duration-300 hover:shadow-lift"
               aria-label={`Ampliar foto: ${p.caption}`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -201,7 +245,7 @@ export default function PhotoGallery({
                 height={p.h}
                 loading="lazy"
                 decoding="async"
-                className="h-auto w-full transition-transform duration-700 ease-out group-hover:scale-[1.04] group-focus-visible:scale-[1.04]"
+                className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04] group-focus-visible:scale-[1.04]"
               />
               <span
                 aria-hidden
@@ -211,7 +255,7 @@ export default function PhotoGallery({
                 aria-hidden
                 className="pointer-events-none absolute inset-x-0 bottom-0 translate-y-2 p-3 opacity-0 transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100 sm:p-4"
               >
-                <span className="block font-tech text-[0.58rem] font-semibold uppercase tracking-[0.18em] text-[#5fe0ff]">
+                <span className="block font-tech text-[0.58rem] font-semibold uppercase tracking-[0.12em] text-[#5fe0ff]">
                   {PHOTO_CATEGORIES[p.category]}
                 </span>
                 <span className="mt-1 block font-gothic text-sm font-semibold leading-snug text-white">{p.caption}</span>
@@ -246,7 +290,7 @@ export default function PhotoGallery({
               className="group glass inline-flex h-11 items-center gap-2 rounded-full px-6 font-gothic text-sm font-semibold text-fg transition-all duration-300 hover:-translate-y-0.5 hover:border-border-strong"
             >
               Ver más fotos
-              <span className="font-tech text-[0.65rem] tracking-wider text-accent">+{pad(filtered.length - (limit ?? 0))}</span>
+              <span className="font-tech text-[0.65rem] tracking-[0.08em] text-accent">+{pad(filtered.length - (max ?? 0))}</span>
               <ArrowRightIcon className="h-4 w-4 rotate-90 transition-transform duration-300 group-hover:translate-y-0.5" />
             </button>
           )}
@@ -258,18 +302,14 @@ export default function PhotoGallery({
         ref={dialogRef}
         onClose={onDialogClose}
         onKeyDown={onDialogKeyDown}
+        onClick={onDialogClick}
         aria-label={current ? `Foto ampliada: ${current.caption}` : "Foto ampliada"}
         className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-transparent p-0 text-white backdrop:bg-[#050816]/92 backdrop:backdrop-blur-md"
       >
         {current ? (
-          <div
-            className="flex h-full w-full flex-col"
-            onClick={(e) => {
-              if (e.target === e.currentTarget) close();
-            }}
-          >
-            <div className="flex items-center justify-between gap-4 px-4 pt-4 sm:px-6 sm:pt-5">
-              <p className="font-tech text-xs font-semibold tracking-[0.2em] text-white/80" aria-live="polite">
+          <div data-backdrop className="flex h-full w-full flex-col">
+            <div data-backdrop className="flex items-center justify-between gap-4 px-4 pt-4 sm:px-6 sm:pt-5">
+              <p className="font-tech text-xs font-semibold tracking-[0.14em] text-white/80" aria-live="polite">
                 <span className="text-[#5fe0ff]">{pad((active ?? 0) + 1)}</span> / {pad(total)}
               </p>
               <button
@@ -283,14 +323,12 @@ export default function PhotoGallery({
             </div>
 
             <div
+              data-backdrop
               className="relative flex min-h-0 flex-1 items-center justify-center px-2 py-3 sm:px-20"
               onTouchStart={onTouchStart}
               onTouchEnd={onTouchEnd}
-              onClick={(e) => {
-                if (e.target === e.currentTarget) close();
-              }}
             >
-              <figure className="flex max-h-full max-w-full flex-col items-center">
+              <figure data-backdrop className="flex max-h-full max-w-full flex-col items-center">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   key={current.slug}
@@ -303,7 +341,7 @@ export default function PhotoGallery({
                   draggable={false}
                 />
                 <figcaption className="mt-4 max-w-2xl px-4 text-center" aria-live="polite">
-                  <span className="block font-tech text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-[#5fe0ff]">
+                  <span className="block font-tech text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-[#5fe0ff]">
                     {PHOTO_CATEGORIES[current.category]}
                   </span>
                   <span className="mt-1 block font-gothic text-base font-semibold text-white">{current.caption}</span>
@@ -333,7 +371,7 @@ export default function PhotoGallery({
               ) : null}
             </div>
 
-            <p className="pb-4 text-center font-gothic text-xs text-white/60 sm:pb-5">
+            <p data-backdrop className="pb-4 text-center font-gothic text-xs text-white/70 sm:pb-5">
               <span className="hidden sm:inline">Usa las flechas del teclado para navegar · Esc para cerrar</span>
               <span className="sm:hidden">Desliza para ver más fotos</span>
             </p>

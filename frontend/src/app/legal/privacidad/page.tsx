@@ -2,13 +2,20 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import LegalDoc, { LEGAL_UPDATED, type LegalSection } from "@/components/legal/LegalDoc";
 import { Callout, DataList, List } from "@/components/legal/Prose";
+import { asset } from "@/lib/asset";
+import { pageMeta } from "@/lib/seo";
 import { SITE, telHref } from "@/lib/site";
 
-export const metadata: Metadata = {
+const PATH = "/legal/privacidad/";
+
+export const metadata: Metadata = pageMeta({
+  path: PATH,
   title: "Política de privacidad y tratamiento de datos personales",
   description: `Conoce cómo ${SITE.name} recolecta, usa y protege tus datos personales conforme a la Ley 1581 de 2012 y el Decreto 1377 de 2013, y cómo ejercer tus derechos como titular.`,
-  alternates: { canonical: "/legal/privacidad/" },
-};
+});
+
+/** Public address of this policy (shown in the privacy notice), basePath-safe */
+const POLICY_URL = `${SITE.url.replace(/^https?:\/\//, "").replace(/\/+$/, "")}${asset(PATH)}`;
 
 const email = (
   <a href={`mailto:${SITE.email}`} className="break-all">
@@ -102,8 +109,14 @@ const sections: LegalSection[] = [
             "Número de teléfono.",
             "Servicio de interés.",
             "Mensaje o descripción de tu necesidad.",
+            "La constancia de tu autorización para el tratamiento de datos y, solo si la marcas, de tu autorización opcional para recibir información comercial.",
           ]}
         />
+        <p>
+          Junto con cada envío del formulario registramos, además, algunos <strong>datos técnicos</strong>: la fecha y hora, la
+          página desde la que escribes, el navegador que usas (user agent) y un identificador seudonimizado de tu dirección IP,
+          que no permite conocer la IP original. Los usamos únicamente para proteger el sitio contra envíos automatizados y abusos.
+        </p>
         <p>
           También tratamos los datos que nos compartes voluntariamente cuando nos escribes por correo electrónico, nos llamas o
           nos contactas por WhatsApp, así como los datos de contacto de los representantes de empresas clientes y proveedores
@@ -124,14 +137,20 @@ const sections: LegalSection[] = [
         <p>Tus datos personales serán tratados para las siguientes finalidades:</p>
         <List
           items={[
-            "Atender tus solicitudes de información, cotización, contacto o soporte.",
-            "Elaborar y enviar propuestas comerciales relacionadas con los servicios que solicitaste.",
-            "Gestionar la relación precontractual y contractual con tu empresa o entidad.",
-            "Enviarte comunicaciones sobre nuestros servicios, siempre que lo hayas autorizado; puedes pedir que dejemos de hacerlo en cualquier momento.",
+            "Atender tu solicitud de información, cotización, contacto o soporte.",
+            "Enviarte propuestas comerciales relacionadas con lo que nos solicitaste.",
+            "Gestionar la relación comercial, precontractual y contractual, con tu empresa o entidad.",
             "Cumplir obligaciones legales, contables, tributarias y requerimientos de autoridades competentes.",
-            "Elaborar estadísticas internas y agregadas para mejorar nuestros servicios y la atención al cliente.",
+            "Proteger el sitio y nuestros canales contra envíos automatizados, fraude y abuso.",
+            "Elaborar estadísticas internas con datos agregados, que no te identifican, para mejorar la atención.",
           ]}
         />
+        <p>
+          <strong>Información comercial (opcional).</strong> Solo te enviaremos novedades, ofertas o información comercial que no
+          hayas pedido si lo autorizas de forma expresa, marcando la casilla opcional del formulario o por otro medio verificable.
+          No otorgar esta autorización no afecta la atención de tu solicitud, y puedes retirarla en cualquier momento escribiendo
+          a {email}.
+        </p>
         <p>No vendemos ni alquilamos tus datos personales a terceros.</p>
       </>
     ),
@@ -145,6 +164,10 @@ const sections: LegalSection[] = [
           El tratamiento de tus datos requiere tu autorización previa, expresa e informada. La obtenemos cuando marcas la casilla
           de aceptación en el formulario de contacto o por cualquier otro medio que permita su consulta posterior, como un correo
           electrónico o una conducta inequívoca de la que se pueda concluir razonablemente que nos otorgaste la autorización.
+        </p>
+        <p>
+          La autorización para recibir información comercial es independiente y opcional: puedes otorgarla o no sin que eso
+          cambie la atención de tu solicitud.
         </p>
         <p>
           No se requiere autorización en los casos previstos en el artículo 10 de la Ley 1581 de 2012, como la información
@@ -215,9 +238,9 @@ const sections: LegalSection[] = [
     title: "Área encargada de atender solicitudes",
     body: (
       <p>
-        Las consultas, reclamos y solicitudes relacionadas con datos personales son atendidas por el área administrativa y
-        jurídica de {SITE.name}, a través del correo {email} y del teléfono <a href={telHref()}>{SITE.phone}</a>, en el horario{" "}
-        {SITE.businessHours.toLowerCase()}.
+        Las consultas, reclamos y solicitudes relacionadas con datos personales son atendidas por el área Jurídica de{" "}
+        {SITE.name}, a través del correo {email} y del teléfono <a href={telHref()}>{SITE.phone}</a>, en horario de atención (
+        {SITE.businessHours.toLowerCase()}).
       </p>
     ),
   },
@@ -270,7 +293,9 @@ const sections: LegalSection[] = [
     body: (
       <p>
         Este sitio no usa cookies de rastreo ni de publicidad. Solo utiliza almacenamiento local técnicamente necesario para
-        recordar tu preferencia de tema (claro u oscuro) y que ya viste el aviso de cookies. Consulta los detalles en nuestra{" "}
+        recordar tu preferencia de tema (claro u oscuro), que ya viste el aviso de cookies y la hora de tu último envío del
+        formulario de contacto, con el fin de evitar envíos duplicados o automatizados. Estos datos permanecen en tu navegador.
+        Consulta los detalles en nuestra{" "}
         <Link href="/legal/cookies/">Política de cookies</Link>.
       </p>
     ),
@@ -286,8 +311,9 @@ const sections: LegalSection[] = [
             <strong>{SITE.legalName}</strong>
             {SITE.nit ? `, identificada con NIT ${SITE.nit},` : ","} con domicilio en {SITE.city}, como responsable del
             tratamiento, te informa que los datos personales que suministres a través de este sitio web y de sus canales de
-            contacto serán tratados para atender tus solicitudes de información y cotización, gestionar la relación comercial con
-            tu empresa, enviarte comunicaciones sobre nuestros servicios cuando lo autorices y cumplir obligaciones legales.
+            contacto serán tratados para atender tus solicitudes de información y cotización, enviarte propuestas, gestionar la
+            relación comercial con tu empresa, proteger el sitio contra abusos y cumplir obligaciones legales. Solo te enviaremos
+            información comercial si lo autorizas de forma expresa y opcional.
           </p>
           <p>
             Como titular tienes derecho a conocer, actualizar, rectificar y suprimir tus datos, a solicitar prueba de la
@@ -296,7 +322,7 @@ const sections: LegalSection[] = [
           </p>
           <p>
             Consulta la política completa de tratamiento de datos personales en esta misma página:{" "}
-            <Link href="/legal/privacidad/">{SITE.url.replace(/^https?:\/\//, "").replace(/\/$/, "")}/legal/privacidad/</Link>.
+            <Link href={PATH}>{POLICY_URL}</Link>.
           </p>
         </Callout>
       </>
@@ -327,7 +353,7 @@ export default function PrivacidadPage() {
       title="Política de privacidad y tratamiento de datos personales"
       lead="Cómo recolectamos, usamos y protegemos tus datos personales, y cómo puedes ejercer tus derechos como titular, de acuerdo con la Ley 1581 de 2012 y sus normas reglamentarias."
       crumb="Privacidad"
-      current="/legal/privacidad/"
+      current={PATH}
       sections={sections}
     />
   );

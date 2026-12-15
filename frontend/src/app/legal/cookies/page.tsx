@@ -2,14 +2,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import LegalDoc, { type LegalSection } from "@/components/legal/LegalDoc";
 import { Callout, List } from "@/components/legal/Prose";
-import { COOKIE_ACK_KEY, THEME_STORAGE_KEY } from "@/components/legal/storage";
+import { CONTACT_COOLDOWN_KEY, COOKIE_ACK_KEY, THEME_STORAGE_KEY } from "@/components/legal/storage";
+import { pageMeta } from "@/lib/seo";
 import { SITE } from "@/lib/site";
 
-export const metadata: Metadata = {
+const PATH = "/legal/cookies/";
+
+export const metadata: Metadata = pageMeta({
+  path: PATH,
   title: "Política de cookies",
-  description: `El sitio de ${SITE.name} solo usa almacenamiento local técnicamente necesario (preferencia de tema y aviso de cookies). No usamos cookies de rastreo ni de publicidad.`,
-  alternates: { canonical: "/legal/cookies/" },
-};
+  description: `El sitio de ${SITE.name} solo usa almacenamiento local técnicamente necesario (tema, aviso de cookies y protección del formulario de contacto). No usamos cookies de rastreo ni de publicidad.`,
+});
 
 const STORAGE = [
   {
@@ -22,6 +25,13 @@ const STORAGE = [
     name: COOKIE_ACK_KEY,
     type: "Almacenamiento local (localStorage) · propio",
     purpose: "Recuerda que ya leíste el aviso de cookies para no mostrártelo en cada visita.",
+    duration: "Hasta que lo borres desde tu navegador.",
+  },
+  {
+    name: CONTACT_COOLDOWN_KEY,
+    type: "Almacenamiento local (localStorage) · propio",
+    purpose:
+      "Guarda la hora de tu último envío exitoso del formulario de contacto (solo cuando la solicitud se registra en nuestro sistema) para evitar envíos duplicados o automatizados.",
     duration: "Hasta que lo borres desde tu navegador.",
   },
 ];
@@ -56,10 +66,10 @@ const sections: LegalSection[] = [
         <div className="grid gap-4">
           {STORAGE.map((s) => (
             <div key={s.name} className="glass rounded-2xl p-5">
-              <p className="font-tech text-sm font-semibold tracking-wider text-fg">
+              <p className="font-mono text-sm font-semibold break-all text-fg">
                 <code>{s.name}</code>
               </p>
-              <dl className="mt-3 grid gap-2 text-[0.95rem] sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-x-4">
+              <dl className="mt-3 grid grid-cols-1 gap-2 text-[0.95rem] sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-x-4">
                 <dt className="font-tech text-[0.62rem] font-semibold tracking-[0.14em] text-fg-subtle uppercase sm:pt-1">Tipo</dt>
                 <dd>{s.type}</dd>
                 <dt className="font-tech text-[0.62rem] font-semibold tracking-[0.14em] text-fg-subtle uppercase sm:pt-1">Finalidad</dt>
@@ -71,7 +81,8 @@ const sections: LegalSection[] = [
           ))}
         </div>
         <p>
-          Estos datos no te identifican, no se comparten con terceros y solo se usan para que el sitio funcione como esperas.
+          Estos datos se quedan en tu navegador: no te identifican, no se envían a nuestros servidores ni se comparten con
+          terceros, y solo se usan para que el sitio funcione como esperas.
         </p>
       </>
     ),
@@ -111,8 +122,8 @@ const sections: LegalSection[] = [
           ]}
         />
         <p>
-          Si los eliminas, el sitio seguirá funcionando con normalidad: se mostrará en modo claro y volverás a ver el aviso de
-          cookies.
+          Si los eliminas, el sitio seguirá funcionando con normalidad: se mostrará en modo claro, volverás a ver el aviso de
+          cookies y el formulario de contacto no recordará tu último envío.
         </p>
       </>
     ),
@@ -150,7 +161,7 @@ export default function CookiesPage() {
       title="Política de cookies"
       lead="Este sitio usa solo el almacenamiento técnicamente necesario para recordar tus preferencias. Sin rastreo y sin publicidad."
       crumb="Cookies"
-      current="/legal/cookies/"
+      current={PATH}
       sections={sections}
     />
   );

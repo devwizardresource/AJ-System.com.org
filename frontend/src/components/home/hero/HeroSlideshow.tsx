@@ -120,6 +120,8 @@ export function HeroBackdrop() {
           <img
             key={slug}
             src={photoSrc(slug, "lg")}
+            srcSet={`${photoSrc(slug, "sm")} 720w, ${photoSrc(slug, "lg")} 1600w`}
+            sizes="100vw"
             alt=""
             width={p.w}
             height={p.h}

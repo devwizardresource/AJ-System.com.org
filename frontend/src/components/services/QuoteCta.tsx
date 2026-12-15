@@ -68,12 +68,12 @@ export default function QuoteCta({
 
         <ul className="mt-8 flex flex-col gap-3 text-sm text-fg-muted sm:flex-row sm:flex-wrap sm:gap-x-8">
           <li className="flex items-center gap-2">
-            <ClockIcon className="h-4 w-4 text-accent" />
-            Respuesta en {SITE.responseTime}
+            <ClockIcon className="h-4 w-4 shrink-0 text-accent" />
+            Respuesta estimada: {SITE.responseTime}
           </li>
           <li className="flex items-center gap-2">
-            <MailIcon className="h-4 w-4 text-accent" />
-            <a href={`mailto:${SITE.email}`} className="hover:text-accent">
+            <MailIcon className="h-4 w-4 shrink-0 text-accent" />
+            <a href={`mailto:${SITE.email}`} className="break-all hover:text-accent">
               {SITE.email}
             </a>
           </li>

@@ -14,19 +14,25 @@ import {
 import { SERVICES } from "@/content/services";
 import { SITE, whatsappHref } from "@/lib/site";
 import { cn } from "@/lib/asset";
+import { CONTACT_COOLDOWN_KEY } from "@/components/legal/storage";
 import { buttonClass } from "@/components/ui/primitives";
 import { ArrowRightIcon, CheckIcon, ClockIcon, MailIcon, ShieldCheckIcon, WhatsAppIcon } from "@/components/icons/BrandIcons";
 
 /* ------------------------------------------------------------------ */
 /* Config                                                              */
 /* ------------------------------------------------------------------ */
-const OTHER_EQUIPOS = "Venta de equipos (otro)";
+const OTHER_EQUIPOS = "Otros equipos o accesorios";
+/** Label used before OTHER_EQUIPOS was renamed: still accepted in ?servicio= links. */
+const LEGACY_OTHER_EQUIPOS = "Venta de equipos (otro)";
 const OTHER = "Otro";
 const MIN_ELAPSED_MS = 3_000; // time-trap: faster than this = bot
-const COOLDOWN_MS = 60_000; // client-side rate limit between sends
+const MAX_ELAPSED_MS = 86_400_000; // the API clamps to this as well
+const COOLDOWN_MS = 60_000; // client-side rate limit between successful sends (API mode only)
 const REQUEST_TIMEOUT_MS = 15_000;
-const COOLDOWN_KEY = "ajs-contact-last-sent";
-const MAILTO_MESSAGE_MAX = 1_500; // keep mailto: URLs within client limits
+/** Windows / Outlook mail handlers truncate or refuse mailto: URLs above ~2,000 chars. */
+const MAILTO_HREF_MAX = 1_900;
+/** Fields the API may report that have no visible control (anti-bot / attribution). */
+const HIDDEN_FIELDS = new Set(["elapsed_ms", "page", "website"]);
 
 type FieldName = "full_name" | "company" | "position" | "email" | "phone" | "service" | "message" | "consent";
 
@@ -40,12 +46,17 @@ type Values = {
   service: string | null;
   message: string;
   consent: boolean;
+  /** Optional, unchecked by default: separate authorisation for commercial information. */
+  marketing_opt_in: boolean;
   website: string;
 };
 
 type Resolved = Omit<Values, "service"> & { service: string };
 type Errors = Partial<Record<FieldName, string>>;
-type Result = { mode: "api"; id?: string; message?: string } | { mode: "mailto"; href: string; whatsapp: string };
+type Mailto = { href: string; truncated: boolean; text: string };
+type Result =
+  | { mode: "api"; id?: string; message?: string }
+  | { mode: "mailto"; href: string; whatsapp: string; truncated: boolean; text: string };
 
 const INITIAL: Values = {
   full_name: "",
@@ -56,6 +67,7 @@ const INITIAL: Values = {
   service: null,
   message: "",
   consent: false,
+  marketing_opt_in: false,
   website: "",
 };
 
@@ -88,7 +100,7 @@ function resolveService(input?: string | null): string | undefined {
   if (bySlug) return bySlug.title;
   const byTitle = SERVICES.find((s) => s.title.toLowerCase() === value.toLowerCase());
   if (byTitle) return byTitle.title;
-  if (value === OTHER_EQUIPOS || value === "equipos") return OTHER_EQUIPOS;
+  if (value === OTHER_EQUIPOS || value === LEGACY_OTHER_EQUIPOS || value === "equipos") return OTHER_EQUIPOS;
   if (value.toLowerCase() === "otro") return OTHER;
   return undefined;
 }
@@ -97,8 +109,21 @@ function resolveService(input?: string | null): string | undefined {
 /* Validation (mirrors the FastAPI model)                              */
 /* ------------------------------------------------------------------ */
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const PHONE_CHARS_RE = /^\+?[\d\s\-().]+$/;
+/** Special-use TLDs the API (email-validator) rejects. */
+const RESERVED_TLDS = new Set(["local", "localhost", "test", "invalid", "example", "onion", "arpa", "internal"]);
+/** Same rule as the API once `-().` are turned into spaces. */
+const PHONE_RE = /^\+?\d[\d ]*\d$/;
 const squash = (s: string) => s.replace(/\s+/g, " ").trim();
+/** Mirrors the API's multi-line normalisation (models/contact.py `_multi_line`). */
+const normaliseMessage = (s: string) =>
+  s
+    .replace(/\r\n?/g, "\n")
+    .replace(/\t/g, " ")
+    .split("\n")
+    .map((line) => line.replace(/ {2,}/g, " ").trim())
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 
 function validateField(name: FieldName, v: Resolved): string | undefined {
   switch (name) {
@@ -120,20 +145,22 @@ function validateField(name: FieldName, v: Resolved): string | undefined {
       const s = v.email.trim();
       if (!s) return "Escribe tu correo electrónico.";
       if (!EMAIL_RE.test(s)) return "Revisa el correo: debe tener el formato nombre@empresa.com.";
+      if (RESERVED_TLDS.has(s.split(".").pop()!.toLowerCase())) return "Usa un correo con un dominio real (por ejemplo, nombre@empresa.com).";
       return undefined;
     }
     case "phone": {
       const s = squash(v.phone);
       if (!s) return "Escribe un teléfono de contacto.";
-      const digits = s.replace(/\D/g, "").length;
-      if (!PHONE_CHARS_RE.test(s) || s.indexOf("+") > 0) return "Usa solo números, espacios y el signo + al inicio.";
+      const cleaned = squash(s.replace(/[-().]/g, " "));
+      const digits = cleaned.replace(/\D/g, "").length;
+      if (!PHONE_RE.test(cleaned)) return "Usa solo números, espacios y el signo + al inicio.";
       if (digits < 7 || digits > 15 || s.length > MAX.phone) return "El teléfono debe tener entre 7 y 15 dígitos.";
       return undefined;
     }
     case "service":
       return v.service ? undefined : "Selecciona el servicio que te interesa.";
     case "message": {
-      const s = v.message.trim();
+      const s = normaliseMessage(v.message);
       if (!s) return "Cuéntanos qué necesitas.";
       if (s.length < 10) return "Danos un poco más de detalle (mínimo 10 caracteres).";
       if (s.length > MAX.message) return "La descripción supera los 4000 caracteres.";
@@ -156,9 +183,10 @@ function validateAll(v: Resolved): Errors {
 /* ------------------------------------------------------------------ */
 /* Fallback channels                                                   */
 /* ------------------------------------------------------------------ */
-function buildMailto(v: Resolved): string {
-  const message =
-    v.message.trim().length > MAILTO_MESSAGE_MAX ? `${v.message.trim().slice(0, MAILTO_MESSAGE_MAX)}…` : v.message.trim();
+const CONSENT_TEXT = `Autorizo a ${SITE.legalName} a tratar mis datos personales para atender esta solicitud, enviarme propuestas y gestionar la relación comercial, conforme a la Ley 1581 de 2012 y a la Política de tratamiento de datos personales.`;
+const TRUNCATED_NOTE = "… (mensaje recortado; lo completo al responder)";
+
+function mailtoText(v: Resolved, message: string): { subject: string; body: string } {
   const subject = `Solicitud de contacto: ${v.service} – ${squash(v.company)}`;
   const body = [
     "Hola, equipo de AJ System:",
@@ -175,15 +203,45 @@ function buildMailto(v: Resolved): string {
     "Descripción de la necesidad:",
     message,
     "",
-    "Autorizo el tratamiento de mis datos personales para atender esta solicitud, conforme a la Ley 1581 de 2012 y a la Política de tratamiento de datos de AJ System.",
+    CONSENT_TEXT,
+    `Acepto recibir información comercial de ${SITE.name}: ${v.marketing_opt_in ? "Sí" : "No"}.`,
   ].join("\n");
-  return `mailto:${SITE.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  return { subject, body };
+}
+
+const mailtoHref = (subject: string, body: string) =>
+  `mailto:${SITE.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+
+/**
+ * Pre-filled e-mail. The budget is measured on the ENCODED URL (accents, spaces and
+ * line breaks grow 3–6×), and the message is cut on code points so emoji never
+ * leave a lone surrogate (encodeURIComponent would throw).
+ */
+function buildMailto(v: Resolved): Mailto {
+  const full = normaliseMessage(v.message);
+  const complete = mailtoText(v, full);
+  const text = `Asunto: ${complete.subject}\n\n${complete.body}`;
+  const href = mailtoHref(complete.subject, complete.body);
+  if (href.length <= MAILTO_HREF_MAX) return { href, truncated: false, text };
+
+  const chars = Array.from(full);
+  let lo = 0;
+  let hi = chars.length;
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    const t = mailtoText(v, chars.slice(0, mid).join("").trimEnd() + TRUNCATED_NOTE);
+    if (mailtoHref(t.subject, t.body).length <= MAILTO_HREF_MAX) lo = mid;
+    else hi = mid - 1;
+  }
+  const cut = mailtoText(v, chars.slice(0, lo).join("").trimEnd() + TRUNCATED_NOTE);
+  return { href: mailtoHref(cut.subject, cut.body), truncated: true, text };
 }
 
 function buildWhatsapp(v?: Partial<Resolved>): string {
   if (!v || !v.full_name) return whatsappHref();
+  const intro = `Hola, ${SITE.name}. Soy ${squash(v.full_name)}${v.company ? ` de ${squash(v.company)}` : ""}`;
   const parts = [
-    `Hola AJ System, soy ${squash(v.full_name)}${v.company ? ` de ${squash(v.company)}` : ""}.`,
+    /[.!?]$/.test(intro) ? intro : `${intro}.`,
     v.service ? `Me interesa: ${v.service}.` : "",
     v.message ? squash(v.message).slice(0, 400) : "",
   ].filter(Boolean);
@@ -196,7 +254,7 @@ const openUrl = (href: string) => window.location.assign(href);
 
 function readCooldown(): number {
   try {
-    return Number(window.localStorage.getItem(COOLDOWN_KEY)) || 0;
+    return Number(window.localStorage.getItem(CONTACT_COOLDOWN_KEY)) || 0;
   } catch {
     return 0;
   }
@@ -204,7 +262,7 @@ function readCooldown(): number {
 
 function writeCooldown() {
   try {
-    window.localStorage.setItem(COOLDOWN_KEY, String(Date.now()));
+    window.localStorage.setItem(CONTACT_COOLDOWN_KEY, String(Date.now()));
   } catch {
     /* storage unavailable (private mode): ignore */
   }
@@ -218,7 +276,16 @@ const getServerSearch = () => "";
 /* ------------------------------------------------------------------ */
 /* Component                                                           */
 /* ------------------------------------------------------------------ */
-export default function ContactForm({ defaultService, compact = false }: { defaultService?: string; compact?: boolean }) {
+export default function ContactForm({
+  defaultService,
+  compact = false,
+  headingLevel = "h3",
+}: {
+  defaultService?: string;
+  compact?: boolean;
+  /** Level of the confirmation heading (one below the heading that introduces the form). */
+  headingLevel?: "h3" | "h4";
+}) {
   const uid = useId();
   const id = (name: string) => `${uid}-${name}`;
 
@@ -261,9 +328,11 @@ export default function ContactForm({ defaultService, compact = false }: { defau
     if (e.target instanceof HTMLInputElement && e.target.type === "checkbox") {
       const checked = e.target.checked;
       setField(name as keyof Values, checked);
-      // Validate the checkbox immediately: it has no meaningful "blur" moment.
-      setTouched((t) => ({ ...t, consent: true }));
-      setErrors((prev) => ({ ...prev, consent: validateField("consent", { ...resolved, consent: checked }) }));
+      if (name === "consent") {
+        // Validate the checkbox immediately: it has no meaningful "blur" moment.
+        setTouched((t) => ({ ...t, consent: true }));
+        setErrors((prev) => ({ ...prev, consent: validateField("consent", { ...resolved, consent: checked }) }));
+      }
       return;
     }
     setField(name as keyof Values, value);
@@ -310,12 +379,23 @@ export default function ContactForm({ defaultService, compact = false }: { defau
     }
     setFormError(null);
 
-    const elapsed = now() - mountedAt.current;
+    const elapsed = Math.min(Math.max(0, now() - mountedAt.current), MAX_ELAPSED_MS);
 
     // Anti-bot: honeypot filled or submitted too fast → pretend success, send nothing.
     if (current.website || elapsed < MIN_ELAPSED_MS) {
       setResult({ mode: "api" });
       setStatus("success");
+      return;
+    }
+
+    // Static hosting without backend → open the visitor's e-mail client.
+    // No cooldown here: nothing has been received yet, and re-opening the
+    // e-mail (e.g. after "Volver al formulario") must always work.
+    if (!SITE.apiUrl) {
+      const mail = buildMailto(current);
+      setResult({ mode: "mailto", ...mail, whatsapp: buildWhatsapp(current) });
+      setStatus("success");
+      openUrl(mail.href);
       return;
     }
 
@@ -327,16 +407,6 @@ export default function ContactForm({ defaultService, compact = false }: { defau
         `Acabamos de recibir una solicitud desde este navegador. Espera ${Math.ceil(wait / 1000)} segundos antes de enviar otra o escríbenos por WhatsApp.`,
       );
       requestAnimationFrame(() => summaryRef.current?.focus());
-      return;
-    }
-
-    // Static hosting without backend → open the visitor's e-mail client.
-    if (!SITE.apiUrl) {
-      const href = buildMailto(current);
-      writeCooldown();
-      setResult({ mode: "mailto", href, whatsapp: buildWhatsapp(current) });
-      setStatus("success");
-      openUrl(href);
       return;
     }
 
@@ -354,8 +424,9 @@ export default function ContactForm({ defaultService, compact = false }: { defau
           email: current.email.trim(),
           phone: squash(current.phone),
           service: current.service,
-          message: current.message.trim(),
+          message: normaliseMessage(current.message),
           consent: current.consent,
+          marketing_opt_in: current.marketing_opt_in,
           website: current.website,
           elapsed_ms: elapsed,
           page: window.location.pathname,
@@ -390,13 +461,24 @@ export default function ContactForm({ defaultService, compact = false }: { defau
           requestAnimationFrame(() => summaryRef.current?.focus());
           return;
         }
+        if (data.errors.every((err) => HIDDEN_FIELDS.has(err.field))) {
+          // Nothing the visitor can fix in the form (e.g. a stale page): restart the timer.
+          mountedAt.current = now();
+          setStatus("error");
+          setFailure(
+            "No pudimos validar el envío. Recarga la página e inténtalo de nuevo; tus datos siguen en el formulario. También puedes enviarnos la información por correo o WhatsApp.",
+          );
+          return;
+        }
       }
 
       setStatus("error");
       setFailure(
         res.status === 429
           ? "Recibimos varias solicitudes desde tu conexión en poco tiempo. Intenta de nuevo en unos minutos o usa una de estas alternativas."
-          : "No pudimos registrar tu solicitud en este momento. Tus datos siguen en el formulario: inténtalo de nuevo o envíanos la información por correo o WhatsApp.",
+          : res.status >= 500
+            ? "Hubo un error del servidor y no pudimos registrar tu solicitud. Tus datos siguen en el formulario: inténtalo de nuevo en unos minutos o envíanos la información por correo o WhatsApp."
+            : "No pudimos registrar tu solicitud en este momento. Tus datos siguen en el formulario: inténtalo de nuevo o envíanos la información por correo o WhatsApp.",
       );
     } catch (err) {
       setStatus("error");
@@ -420,7 +502,7 @@ export default function ContactForm({ defaultService, compact = false }: { defau
             setStatus("idle");
           }
         : resetForm;
-    return <SuccessPanel result={result} headingRef={successRef} onReset={back} compact={compact} />;
+    return <SuccessPanel result={result} headingRef={successRef} onReset={back} compact={compact} headingLevel={headingLevel} />;
   }
 
   /* ---------------- Form ---------------- */
@@ -638,9 +720,15 @@ export default function ContactForm({ defaultService, compact = false }: { defau
               className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded accent-[var(--brand-indigo)] dark:accent-[var(--brand-cyan)]"
             />
             <label htmlFor={id("consent")} className="cursor-pointer text-sm leading-relaxed text-fg-muted">
-              <span className="font-semibold text-fg">Autorizo el tratamiento de mis datos personales.</span>{" "}
-              {SITE.legalName} los usará únicamente para atender esta solicitud y contactarme, conforme a la Ley 1581 de 2012
-              y a la{" "}
+              <span className="font-semibold text-fg">
+                Autorizo el tratamiento de mis datos personales.
+                <span aria-hidden className="ml-0.5 text-accent">
+                  *
+                </span>
+                <span className="sr-only"> (obligatorio)</span>
+              </span>{" "}
+              {SITE.legalName} los usará para atender esta solicitud, enviarme propuestas y gestionar la relación comercial,
+              según las finalidades de la{" "}
               <Link
                 href="/legal/privacidad/"
                 target="_blank"
@@ -649,11 +737,28 @@ export default function ContactForm({ defaultService, compact = false }: { defau
               >
                 Política de tratamiento de datos personales
                 <span className="sr-only"> (se abre en una pestaña nueva)</span>
-              </Link>
-              . <span aria-hidden className="font-semibold text-accent">*</span>
+              </Link>{" "}
+              y la Ley 1581 de 2012. Puedo conocer, actualizar, rectificar o suprimir mis datos escribiendo a{" "}
+              <span className="whitespace-nowrap font-semibold text-fg">{SITE.email}</span>.
             </label>
           </div>
           {errors.consent ? <ErrorText id={id("consent-error")}>{errors.consent}</ErrorText> : null}
+
+          {/* Optional marketing authorisation: separate, never pre-checked. */}
+          <div className="mt-3 flex items-start gap-3 px-4">
+            <input
+              id={id("marketing_opt_in")}
+              name="marketing_opt_in"
+              type="checkbox"
+              checked={values.marketing_opt_in}
+              onChange={onChange}
+              className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded accent-[var(--brand-indigo)] dark:accent-[var(--brand-cyan)]"
+            />
+            <label htmlFor={id("marketing_opt_in")} className="cursor-pointer text-sm leading-relaxed text-fg-muted">
+              Acepto recibir información comercial de {SITE.name}.{" "}
+              <span className="text-fg-subtle">(Opcional; puedo retirar esta autorización cuando quiera).</span>
+            </label>
+          </div>
         </div>
       </div>
 
@@ -675,7 +780,7 @@ export default function ContactForm({ defaultService, compact = false }: { defau
         <div role="alert" className="mt-6 rounded-2xl border border-red-500/40 bg-red-500/5 p-5">
           <p className="font-gothic text-sm font-semibold text-red-800 dark:text-red-200">{failure}</p>
           <div className="mt-4 flex flex-wrap gap-3">
-            <a href={buildMailto(resolved)} className={buttonClass("secondary", "md")}>
+            <a href={buildMailto(resolved).href} className={buttonClass("secondary", "md")}>
               <MailIcon className="h-4 w-4" />
               Enviar por correo
             </a>
@@ -791,11 +896,13 @@ function SuccessPanel({
   headingRef,
   onReset,
   compact,
+  headingLevel: Heading,
 }: {
   result: Result;
   headingRef: React.RefObject<HTMLHeadingElement | null>;
   onReset: () => void;
   compact: boolean;
+  headingLevel: "h3" | "h4";
 }) {
   const isMail = result.mode === "mailto";
   const steps = isMail
@@ -813,25 +920,25 @@ function SuccessPanel({
   return (
     <div className={cn("relative text-center sm:text-left", compact ? "py-2" : "py-4")}>
       <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-start">
-        <span className="relative grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-gradient-brand text-white shadow-lift">
+        <span className="relative grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-gradient-cta text-white shadow-lift">
           <span aria-hidden className="absolute inset-0 animate-pulse-dot rounded-2xl" />
           {isMail ? <MailIcon className="h-8 w-8" /> : <CheckIcon className="h-8 w-8" />}
         </span>
         <div className="min-w-0">
           <p className="kicker">{isMail ? "Último paso" : "Solicitud recibida"}</p>
-          <h3
+          <Heading
             ref={headingRef}
             tabIndex={-1}
             className="mt-2 font-display text-2xl font-bold tracking-tight text-fg outline-none sm:text-3xl"
           >
             {isMail ? "Abrimos tu correo para completar el envío" : "¡Gracias! Ya tenemos tu solicitud"}
-          </h3>
+          </Heading>
           <p className="mt-3 font-gothic leading-relaxed text-fg-muted">
             {isMail ? (
               <>
                 Preparamos un mensaje con tus datos dirigido a{" "}
-                <span className="font-semibold text-fg">{SITE.email}</span>. Si tu cliente de correo no se abrió, usa los botones de
-                abajo.
+                <span className="whitespace-nowrap font-semibold text-fg">{SITE.email}</span>. Si tu cliente de correo no se abrió, usa
+                los botones de abajo o copia el mensaje y pégalo en tu correo web.
               </>
             ) : (
               (result.message ??
@@ -842,6 +949,12 @@ function SuccessPanel({
             <p className="mt-4 inline-flex flex-wrap items-center gap-2 rounded-full border border-border bg-surface-2/70 px-4 py-2 text-sm text-fg-muted">
               Número de referencia:
               <span className="font-tech font-semibold tracking-wider text-accent">{result.id}</span>
+            </p>
+          ) : null}
+          {isMail && result.truncated ? (
+            <p className="mt-4 rounded-2xl border border-amber-500/40 bg-amber-500/5 px-4 py-3 text-left text-sm leading-relaxed text-amber-900 dark:text-amber-100">
+              Tu descripción es extensa y la acortamos para que tu programa de correo pueda abrirla. Copia el mensaje completo y
+              pégalo en el correo antes de enviarlo.
             </p>
           ) : null}
         </div>
@@ -858,7 +971,7 @@ function SuccessPanel({
 
       <p className="mt-5 flex items-center justify-center gap-2 text-sm text-fg-subtle sm:justify-start">
         <ShieldCheckIcon gradient className="h-4 w-4 shrink-0" />
-        Horario de atención: {SITE.businessHours}.
+        Horario de atención: {SITE.businessHours.toLowerCase()}
       </p>
 
       <div className="mt-7 flex flex-wrap justify-center gap-3 sm:justify-start">
@@ -868,6 +981,7 @@ function SuccessPanel({
             Abrir el correo de nuevo
           </a>
         ) : null}
+        {isMail ? <CopyButton text={result.text} emphasize={result.truncated} /> : null}
         <a
           href={isMail ? result.whatsapp : whatsappHref()}
           target="_blank"
@@ -883,5 +997,49 @@ function SuccessPanel({
         </button>
       </div>
     </div>
+  );
+}
+
+/** Copies the full plain-text request (for webmail users or when the mailto: body was shortened). */
+function CopyButton({ text, emphasize }: { text: string; emphasize: boolean }) {
+  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setState("copied");
+    } catch {
+      setState("failed");
+    }
+  };
+  return (
+    <>
+      <button type="button" onClick={copy} className={buttonClass(emphasize ? "primary" : "secondary", "md")}>
+        {state === "copied" ? (
+          <CheckIcon className="h-4 w-4" />
+        ) : (
+          <svg aria-hidden viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+            <rect x="9" y="9" width="11" height="11" rx="2" />
+            <path d="M5 15V6a2 2 0 0 1 2-2h9" />
+          </svg>
+        )}
+        {state === "copied" ? "Mensaje copiado" : "Copiar mensaje completo"}
+      </button>
+      <span className="sr-only" role="status" aria-live="polite">
+        {state === "copied"
+          ? "Mensaje copiado al portapapeles."
+          : state === "failed"
+            ? `No pudimos copiar el mensaje. Escríbenos directamente a ${SITE.email}.`
+            : ""}
+      </span>
+      {state === "failed" ? (
+        <p className="w-full text-sm text-red-700 dark:text-red-300">
+          Tu navegador no permitió copiar el mensaje. Escríbenos directamente a{" "}
+          <a href={`mailto:${SITE.email}`} className="font-semibold underline underline-offset-2">
+            {SITE.email}
+          </a>
+          .
+        </p>
+      ) : null}
+    </>
   );
 }

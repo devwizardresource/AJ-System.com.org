@@ -20,7 +20,8 @@ import {
   relatedNews,
   type NewsBlock,
 } from "@/content/news";
-import { asset } from "@/lib/asset";
+import { jsonLdString, orgRef } from "@/lib/jsonld";
+import { ogPhoto, pageMeta } from "@/lib/seo";
 import { SITE } from "@/lib/site";
 
 type Params = { slug: string };
@@ -35,29 +36,18 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const { slug } = await params;
   const article = newsBySlug(slug);
   if (!article) return {};
-  const canonical = `/novedades/${article.slug}/`;
   const img = photo(article.photo);
-  return {
+  const og = ogPhoto(img);
+  return pageMeta({
+    path: `/novedades/${article.slug}/`,
     title: article.title,
     description: article.excerpt,
-    alternates: { canonical },
-    openGraph: {
-      type: "article",
-      url: canonical,
-      title: article.title,
-      description: article.excerpt,
-      publishedTime: article.date,
-      section: NEWS_CATEGORIES[article.category].label,
-      authors: [NEWS_AUTHOR],
-      images: [{ url: photoSrc(article.photo), width: img.w, height: img.h, alt: img.alt }],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: article.title,
-      description: article.excerpt,
-      images: [photoSrc(article.photo)],
-    },
-  };
+    image: og,
+    // Portrait covers fall back to the branded image: describe what is actually shown
+    imageAlt: og.url.endsWith("/og-image.jpg") ? `${SITE.name} — ${article.title}` : img.alt,
+    type: "article",
+    publishedTime: article.date,
+  });
 }
 
 const ORIGIN = SITE.url.replace(/\/+$/, "");
@@ -110,37 +100,46 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
   const services = (article.services ?? []).map((s) => service(s)).filter((s) => s !== undefined);
   const url = `${ORIGIN}${BASE_PATH}/novedades/${article.slug}/`;
 
+  // Organization node lives only in app/layout.tsx → reference it by @id (orgRef)
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "Article",
-    headline: article.title,
-    description: article.excerpt,
-    image: [`${ORIGIN}${photoSrc(article.photo)}`],
-    datePublished: article.date,
-    dateModified: article.date,
-    inLanguage: "es-CO",
-    articleSection: category.label,
-    author: { "@type": "Organization", name: SITE.name, url: `${ORIGIN}${BASE_PATH}/` },
-    publisher: {
-      "@type": "Organization",
-      name: SITE.name,
-      logo: { "@type": "ImageObject", url: `${ORIGIN}${asset("/brand/logo-ajsystem.png")}` },
-    },
-    mainEntityOfPage: { "@type": "WebPage", "@id": url },
+    "@graph": [
+      {
+        "@type": "Article",
+        "@id": `${url}#article`,
+        headline: article.title,
+        description: article.excerpt,
+        image: [`${ORIGIN}${photoSrc(article.photo)}`],
+        datePublished: article.date,
+        dateModified: article.date,
+        inLanguage: "es-CO",
+        articleSection: category.label,
+        author: orgRef,
+        publisher: orgRef,
+        mainEntityOfPage: { "@type": "WebPage", "@id": url, url },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Inicio", item: `${ORIGIN}${BASE_PATH}/` },
+          { "@type": "ListItem", position: 2, name: "Novedades", item: `${ORIGIN}${BASE_PATH}/novedades/` },
+          { "@type": "ListItem", position: 3, name: article.title, item: url },
+        ],
+      },
+    ],
   };
 
   return (
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
+        dangerouslySetInnerHTML={{ __html: jsonLdString(jsonLd) }}
       />
 
       <PageHero
         kicker={`Novedades · ${category.label}`}
         title={article.title}
         lead={article.excerpt}
-        photo={article.photo}
         crumbs={[{ label: "Novedades", href: "/novedades/" }, { label: category.label }]}
       >
         <div className="flex flex-wrap items-center gap-3">
@@ -148,9 +147,7 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
             Por <span className="font-semibold text-fg">{NEWS_AUTHOR}</span>
           </span>
           <span className="glass inline-flex items-center gap-2 rounded-full px-4 py-2 font-gothic text-sm text-fg-muted">
-            <time dateTime={article.date} className="font-semibold text-fg">
-              {dateLabel}
-            </time>
+            Publicado: <time dateTime={article.date} className="font-semibold text-fg">{dateLabel}</time>
           </span>
           <span className="glass inline-flex items-center gap-2 rounded-full px-4 py-2 font-gothic text-sm text-fg-muted">
             <ClockIcon className="h-4 w-4 text-accent" />
@@ -159,20 +156,22 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
         </div>
       </PageHero>
 
-      <Container className="pb-8">
-        <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-16">
+      <Container className="pt-4 pb-8 md:pt-6">
+        <div className="grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-16">
           <article className="max-w-3xl min-w-0">
             <figure className="mb-12">
               <div className="border-gradient relative overflow-hidden rounded-3xl shadow-lift">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={photoSrc(article.photo)}
+                  srcSet={`${photoSrc(article.photo, "sm")} 720w, ${photoSrc(article.photo)} 1600w`}
+                  sizes="(min-width: 1024px) 48rem, 100vw"
                   alt={img.alt}
                   width={img.w}
                   height={img.h}
                   loading="eager"
                   decoding="async"
-                  className="aspect-[16/9] w-full rounded-3xl object-cover"
+                  className="aspect-[4/3] w-full rounded-3xl object-cover sm:aspect-[16/10]"
                 />
                 <CategoryBadge category={article.category} className="absolute top-4 left-4" />
               </div>
@@ -194,7 +193,7 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
                 <h2 id="related-services" className="mt-3 font-display text-xl font-bold text-fg">
                   Cómo te acompañamos en este tema
                 </h2>
-                <ul className="mt-5 grid gap-3 sm:grid-cols-2">
+                <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {services.map((s) => (
                     <li key={s.slug}>
                       <Link
@@ -268,7 +267,7 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
                 Ver todas las novedades
               </ButtonLink>
             </div>
-            <ul className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {related.map((a, i) => (
                 <li key={a.slug}>
                   <Reveal delay={i * 90} className="h-full">

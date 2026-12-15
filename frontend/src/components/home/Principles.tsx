@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
-import { AREAS } from "@/content/areas";
+import { PILLARS } from "@/content/areas";
 import { photo, photoSrc } from "@/content/media";
 import { SITE } from "@/lib/site";
-import { CheckIcon } from "@/components/icons/BrandIcons";
+import { CheckIcon, ShieldCheckIcon } from "@/components/icons/BrandIcons";
 import { BrandRing } from "@/components/brand/Brand";
 import { Container, Kicker, Section, SectionHeading } from "@/components/ui/primitives";
 import Reveal from "@/components/ui/Reveal";
+import { PILLAR_HEX } from "./parts/pillar-style";
 
 /* ------------------------------------------------------------------ */
 /* Animated illustrations (CSS animations → disabled by reduced motion) */
@@ -70,21 +71,28 @@ function IlluExcellence() {
   );
 }
 
-/** Integración de capacidades — six area nodes connected to one hub */
+/** Integración de capacidades — the three business lines feeding one hub */
 function IlluIntegration() {
-  const nodes = AREAS.map((a, i) => {
-    const ang = (-90 + i * 60) * (Math.PI / 180);
-    return { color: a.color, x: 100 + Math.cos(ang) * 68, y: 70 + Math.sin(ang) * 50 };
+  const nodes = PILLARS.map((p, i) => {
+    const ang = (-90 + i * 120) * (Math.PI / 180);
+    return { color: PILLAR_HEX[p.id], x: 100 + Math.cos(ang) * 66, y: 72 + Math.sin(ang) * 48 };
   });
   return (
     <Frame>
       <Grad id="pr-g2" />
-      <ellipse cx="100" cy="70" rx="68" ry="50" className="text-border-strong" stroke="currentColor" strokeDasharray="2 5" />
+      <ellipse cx="100" cy="72" rx="66" ry="48" className="text-border-strong" stroke="currentColor" strokeDasharray="2 5" />
+      {/* triangle linking the three lines */}
+      <path
+        d={`M${nodes[0].x} ${nodes[0].y}L${nodes[1].x} ${nodes[1].y}L${nodes[2].x} ${nodes[2].y}Z`}
+        stroke="url(#pr-g2)"
+        strokeWidth="1.2"
+        opacity=".45"
+      />
       {nodes.map((n, i) => (
         <line
           key={`l${i}`}
           x1="100"
-          y1="70"
+          y1="72"
           x2={n.x}
           y2={n.y}
           stroke={n.color}
@@ -96,15 +104,15 @@ function IlluIntegration() {
       ))}
       {nodes.map((n, i) => (
         <g key={`n${i}`}>
-          <circle cx={n.x} cy={n.y} r="10" fill={n.color} opacity=".14" />
-          <circle cx={n.x} cy={n.y} r="5.5" fill={n.color} className="animate-pulse" style={{ animationDelay: `${i * 250}ms` }} />
+          <circle cx={n.x} cy={n.y} r="13" fill={n.color} opacity=".14" />
+          <circle cx={n.x} cy={n.y} r="7" fill={n.color} className="animate-pulse" style={{ animationDelay: `${i * 250}ms` }} />
         </g>
       ))}
       <g className={`${spinSelf} animate-spin-slow`}>
-        <circle cx="100" cy="70" r="22" stroke="url(#pr-g2)" strokeWidth="2" strokeDasharray="10 6" />
+        <circle cx="100" cy="72" r="22" stroke="url(#pr-g2)" strokeWidth="2" strokeDasharray="10 6" />
       </g>
-      <circle cx="100" cy="70" r="15" fill="url(#pr-g2)" />
-      <text x="100" y="74" textAnchor="middle" fill="#fff" fontSize="10" fontWeight="700" fontFamily="var(--font-orbitron), sans-serif">
+      <circle cx="100" cy="72" r="15" fill="url(#pr-g2)" />
+      <text x="100" y="76" textAnchor="middle" fill="#fff" fontSize="10" fontWeight="700" fontFamily="var(--font-tektur), sans-serif">
         AJ
       </text>
     </Frame>
@@ -180,7 +188,7 @@ const PRINCIPLES = [
   },
   {
     title: "Integración de capacidades",
-    text: "Seis áreas trabajando como un solo equipo: tecnología, logística, soporte y gestión alineados en torno a tu proyecto.",
+    text: "Suministro, servicios y software en una misma propuesta, coordinados por un solo equipo alrededor de tu proyecto.",
     Illu: IlluIntegration,
   },
   {
@@ -198,7 +206,7 @@ const PRINCIPLES = [
 const REASONS = [
   {
     title: "Un solo interlocutor",
-    text: "Gerencia, ingeniería, logística, soporte técnico, jurídica y contabilidad coordinadas para tu empresa.",
+    text: "Un mismo equipo coordina tu proyecto de principio a fin: no tienes que gestionar varios proveedores.",
   },
   { title: "Equipos, servicios y software", text: "Una misma propuesta para dotar, implementar y sostener tu tecnología." },
   { title: "Entrega e instalación en sitio", text: "Por lotes o puesto a puesto, con los equipos configurados y listos para operar." },
@@ -229,28 +237,30 @@ export default function Principles() {
           />
         </Reveal>
 
-        <ul className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="mt-14 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {PRINCIPLES.map(({ title, text, Illu }, i) => (
             <Reveal as="li" key={title} delay={i * 100} className="h-full">
-              <article className="glass border-gradient group flex h-full flex-col rounded-3xl p-5 shadow-soft transition-all duration-500 hover:-translate-y-1 hover:shadow-lift sm:p-6">
-                <div className="relative aspect-[10/7] overflow-hidden rounded-2xl border border-border bg-surface-2/60">
+              <article className="glass border-gradient group grid h-full grid-cols-[5.5rem_minmax(0,1fr)] items-start gap-4 rounded-3xl p-4 shadow-soft transition-all duration-500 hover:-translate-y-1 hover:shadow-lift sm:flex sm:flex-col sm:gap-0 sm:p-6">
+                <div className="relative aspect-square overflow-hidden rounded-2xl border border-border bg-surface-2/60 sm:aspect-[10/7] sm:w-full">
                   <div aria-hidden className="absolute inset-0 bg-grid-tech opacity-60 [background-size:22px_22px]" />
-                  <div className="relative h-full w-full p-2">
+                  <div className="relative h-full w-full p-1 sm:p-2">
                     <Illu />
                   </div>
                 </div>
-                <p className="mt-6 font-tech text-[0.65rem] font-semibold tracking-[0.2em] text-fg-subtle">
-                  PRINCIPIO <span className="text-accent">{pad(i + 1)}</span>
-                </p>
-                <h3 className="mt-2 font-display text-lg font-bold text-fg">{title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-fg-muted">{text}</p>
+                <div>
+                  <p className="font-tech text-[0.62rem] font-semibold tracking-[0.14em] text-fg-subtle sm:mt-6">
+                    PRINCIPIO <span className="text-accent">{pad(i + 1)}</span>
+                  </p>
+                  <h3 className="mt-1.5 font-display text-lg font-bold text-fg sm:mt-2">{title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-fg-muted">{text}</p>
+                </div>
               </article>
             </Reveal>
           ))}
         </ul>
 
         {/* Por qué elegirnos */}
-        <div className="mt-24 grid gap-12 lg:grid-cols-12 lg:items-center lg:gap-16">
+        <div className="mt-24 grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-center lg:gap-16">
           <Reveal className="relative lg:col-span-5">
             <div className="relative mx-auto max-w-md lg:max-w-none">
               <BrandRing
@@ -275,11 +285,14 @@ export default function Principles() {
                 />
                 <p className="absolute inset-x-0 bottom-0 p-6 font-gothic text-sm font-semibold text-white">{ph.caption}</p>
               </div>
-              <div className="glass absolute -right-3 -bottom-6 rounded-2xl p-4 shadow-lift sm:-right-6">
-                <p className="font-tech text-3xl leading-none font-bold">
-                  <span className="text-gradient">6</span>
-                </p>
-                <p className="mt-1 font-gothic text-xs font-semibold text-fg-muted">áreas · un solo equipo</p>
+              <div className="glass absolute -right-3 -bottom-6 flex items-center gap-3 rounded-2xl p-3.5 pr-5 shadow-lift sm:-right-6">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-cta text-white">
+                  <ShieldCheckIcon className="h-5 w-5" />
+                </span>
+                <span className="leading-tight">
+                  <span className="block font-gothic text-sm font-bold text-fg">Verificación por serial</span>
+                  <span className="block font-gothic text-xs text-fg-muted">en cada recepción y entrega</span>
+                </span>
               </div>
             </div>
           </Reveal>
@@ -295,10 +308,10 @@ export default function Principles() {
                 posterior.
               </p>
             </Reveal>
-            <ul className="mt-8 grid gap-x-6 gap-y-5 sm:grid-cols-2">
+            <ul className="mt-8 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
               {REASONS.map((r, i) => (
                 <Reveal as="li" key={r.title} delay={(i % 2) * 80} className="flex gap-3">
-                  <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-gradient-brand text-white shadow-soft">
+                  <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-gradient-cta text-white shadow-soft">
                     <CheckIcon className="h-3.5 w-3.5" strokeWidth={2.4} />
                   </span>
                   <span>

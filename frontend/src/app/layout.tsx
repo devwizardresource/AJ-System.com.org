@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Didact_Gothic, Inter, Montserrat, Orbitron } from "next/font/google";
+import { Didact_Gothic, Doto, Inter, Montserrat, Tektur } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
@@ -10,10 +10,13 @@ import { themeInitScript } from "@/components/layout/theme";
 import { BrandDefs } from "@/components/icons/BrandIcons";
 import { asset } from "@/lib/asset";
 import { SITE } from "@/lib/site";
+import { jsonLdString, orgJsonLd } from "@/lib/jsonld";
 
 const montserrat = Montserrat({ subsets: ["latin"], variable: "--font-montserrat", display: "swap" });
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
-const orbitron = Orbitron({ subsets: ["latin"], variable: "--font-orbitron", display: "swap" });
+// Tech font: Tektur (angular, variable width) for labels/kickers; Doto (dot-matrix) for large numerals only
+const tektur = Tektur({ subsets: ["latin"], variable: "--font-tektur", display: "swap" });
+const doto = Doto({ subsets: ["latin"], weight: ["700", "900"], variable: "--font-doto", display: "swap" });
 // Free fallback for Century Gothic (used first when installed on the device)
 const didact = Didact_Gothic({ subsets: ["latin"], weight: "400", variable: "--font-didact", display: "swap" });
 
@@ -37,7 +40,6 @@ export const metadata: Metadata = {
     "Colombia",
   ],
   authors: [{ name: SITE.name }],
-  alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     locale: SITE.locale,
@@ -65,28 +67,13 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-const orgJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "Organization",
-  "@id": `${SITE.url}/#organization`,
-  name: SITE.name,
-  legalName: SITE.legalName,
-  url: SITE.url,
-  logo: `${SITE.url}${asset("/brand/logo-ajsystem.png")}`,
-  description: SITE.description,
-  email: SITE.email,
-  telephone: SITE.phone,
-  address: { "@type": "PostalAddress", addressCountry: "CO", addressLocality: SITE.city },
-  areaServed: "CO",
-  knowsAbout: ["Venta de equipos tecnológicos", "Soporte técnico", "Software empresarial", "Integración de plataformas"],
-};
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html
       lang="es-CO"
       suppressHydrationWarning
-      className={`${montserrat.variable} ${inter.variable} ${orbitron.variable} ${didact.variable}`}
+      className={`${montserrat.variable} ${inter.variable} ${tektur.variable} ${doto.variable} ${didact.variable}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
@@ -103,7 +90,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <CookieNotice />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd).replace(/</g, "\\u003c") }}
+          dangerouslySetInnerHTML={{ __html: jsonLdString(orgJsonLd) }}
         />
       </body>
     </html>

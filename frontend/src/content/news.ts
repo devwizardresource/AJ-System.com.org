@@ -5,8 +5,16 @@
  * buenas prácticas). No publicar estadísticas, clientes, cifras ni logros que
  * no estén verificados. Cada artículo usa una foto real (slug de content/media.ts).
  *
- * Para agregar un artículo: añade un objeto a NEWS (el orden no importa, se
- * ordena por fecha) y usa un slug único en minúsculas y con guiones.
+ * Para agregar un artículo: añade un objeto a NEWS y usa un slug único en
+ * minúsculas y con guiones. Se ordena por fecha (más reciente primero); con la
+ * misma fecha se respeta el orden de este arreglo (el primero es el destacado).
+ *
+ * Fechas: usa la fecha REAL de publicación. Las cuatro guías iniciales se
+ * publican con el lanzamiento del sitio (2026-12-14). En pantalla solo se
+ * muestra mes y año («Publicado: diciembre de 2026»).
+ *
+ * Categoría «Noticias de AJ System»: agrégala solo cuando exista un anuncio real
+ * de la empresa; no crear noticias de relleno.
  */
 
 export type NewsBlock =
@@ -28,7 +36,7 @@ export type NewsArticle = {
   title: string;
   /** Resumen para tarjetas y meta description (≤ 200 caracteres) */
   excerpt: string;
-  /** Fecha de publicación ISO (AAAA-MM-DD) */
+  /** Fecha real de publicación ISO (AAAA-MM-DD); en pantalla se muestra mes y año */
   date: string;
   category: NewsCategory;
   /** Foto real (slug de content/media.ts) */
@@ -47,7 +55,7 @@ export const NEWS: NewsArticle[] = [
     title: "Cómo planear la renovación de equipos de cómputo en tu empresa",
     excerpt:
       "Una renovación ordenada evita compras apresuradas, puestos detenidos y equipos sin garantía. Te proponemos un método en cinco pasos para planearla con tiempo, presupuesto y trazabilidad.",
-    date: "2026-09-23",
+    date: "2026-12-14",
     category: "planeacion",
     photo: "lote-portatiles-mesa",
     readingMinutes: 4,
@@ -135,7 +143,7 @@ export const NEWS: NewsArticle[] = [
     title: "Checklist para recibir un lote de equipos: seriales, actas y garantías",
     excerpt:
       "La recepción es el momento de validar lo que compraste. Esta lista de verificación te ayuda a recibir un lote de equipos sin dejar cabos sueltos: antes, durante y después de la entrega.",
-    date: "2026-10-21",
+    date: "2026-12-14",
     category: "logistica",
     photo: "cajas-hp-detalle",
     readingMinutes: 4,
@@ -220,7 +228,7 @@ export const NEWS: NewsArticle[] = [
     title: "Puestos de trabajo listos para operar: qué incluye un buen alistamiento",
     excerpt:
       "Un equipo nuevo en su caja todavía no es un puesto de trabajo. Te contamos qué actividades componen un alistamiento completo para que tus colaboradores trabajen desde el primer día.",
-    date: "2026-11-18",
+    date: "2026-12-14",
     category: "puestos",
     photo: "puesto-todo-en-uno-01",
     readingMinutes: 3,
@@ -297,7 +305,7 @@ export const NEWS: NewsArticle[] = [
     title: "Soporte preventivo vs. correctivo: cómo reducir tiempos de inactividad",
     excerpt:
       "Esperar a que algo falle sale caro en tiempo y productividad. Te explicamos la diferencia entre soporte preventivo y correctivo, y cómo combinarlos para que tu operación se detenga lo menos posible.",
-    date: "2026-12-02",
+    date: "2026-12-14",
     category: "soporte",
     photo: "oficina-impresora-01",
     readingMinutes: 3,
@@ -366,7 +374,7 @@ export const NEWS: NewsArticle[] = [
   },
 ];
 
-/** Artículos ordenados del más reciente al más antiguo */
+/** Artículos del más reciente al más antiguo (sort estable: misma fecha → orden de NEWS) */
 export function newsSorted(): NewsArticle[] {
   return [...NEWS].sort((a, b) => b.date.localeCompare(a.date));
 }
@@ -388,14 +396,28 @@ export function relatedNews(slug: string, count = 3): NewsArticle[] {
     .slice(0, count);
 }
 
-/** "13 de diciembre de 2026" (zona horaria fija para que el resultado no dependa del servidor) */
+const MONTHS = [
+  "enero",
+  "febrero",
+  "marzo",
+  "abril",
+  "mayo",
+  "junio",
+  "julio",
+  "agosto",
+  "septiembre",
+  "octubre",
+  "noviembre",
+  "diciembre",
+] as const;
+
+/**
+ * "diciembre de 2026" — publication month and year only. Parsed from the ISO
+ * string (no Intl/time zone), so server and client output are always identical.
+ */
 export function formatNewsDate(iso: string): string {
-  return new Intl.DateTimeFormat("es-CO", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(`${iso}T12:00:00Z`));
+  const [year, month] = iso.split("-").map(Number);
+  return `${MONTHS[(month || 1) - 1]} de ${year}`;
 }
 
 /** Anchor id for an h2 block */

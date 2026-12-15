@@ -14,6 +14,11 @@ export type Photo = {
   alt: string;
   caption: string;
   category: PhotoCategory;
+  /**
+   * Third-party signage/branding is the focal point (e.g. a client's reception
+   * logo). Never use as hero, card or area image; excluded from galleryPhotos().
+   */
+  thirdParty?: true;
 };
 
 export const PHOTO_CATEGORIES: Record<PhotoCategory, string> = {
@@ -29,10 +34,10 @@ export const PHOTOS: Photo[] = [
   { slug: "equipo-descargue-camion", w: 1200, h: 1600, category: "logistica", alt: "Equipo de trabajo coordinando el descargue de cajas de equipos desde un camión", caption: "Coordinación de descargue" },
   { slug: "descargue-manual", w: 960, h: 1280, category: "logistica", alt: "Colaborador descargando cajas de equipos desde un camión", caption: "Descargue y verificación" },
   { slug: "cargue-vehiculo-entrega", w: 960, h: 1280, category: "logistica", alt: "Cargue de cajas de equipos en un vehículo de entrega", caption: "Cargue para última milla" },
-  { slug: "recepcion-estibas-equipo", w: 960, h: 1280, category: "logistica", alt: "Equipo directivo y operativo recibiendo una estiba de equipos de cómputo", caption: "Recepción supervisada" },
+  { slug: "recepcion-estibas-equipo", w: 960, h: 1280, category: "logistica", alt: "Equipo de AJ System recibiendo una estiba de equipos de cómputo", caption: "Recepción supervisada" },
   { slug: "descargue-camion-supervision", w: 960, h: 1280, category: "logistica", alt: "Descargue de un lote de equipos de cómputo con supervisión del equipo", caption: "Supervisión de descargue" },
-  { slug: "recepcion-entidad-01", w: 1600, h: 900, category: "entidades", alt: "Recepción corporativa de una entidad cliente", caption: "Entregas en sedes corporativas" },
-  { slug: "recepcion-entidad-02", w: 900, h: 1600, category: "entidades", alt: "Recepción de oficinas de una empresa cliente", caption: "Atención en sitio" },
+  { slug: "recepcion-entidad-01", w: 1600, h: 900, category: "entidades", thirdParty: true, alt: "Recepción corporativa de una entidad cliente", caption: "Entregas en sedes corporativas" },
+  { slug: "recepcion-entidad-02", w: 900, h: 1600, category: "entidades", thirdParty: true, alt: "Recepción de oficinas de una empresa cliente", caption: "Atención en sitio" },
   { slug: "lote-equipos-hp", w: 1600, h: 900, category: "entregas", alt: "Lote de cajas de computadores apiladas listas para entrega", caption: "Lote de equipos listo para entrega" },
   { slug: "lote-perifericos", w: 1200, h: 1600, category: "entregas", alt: "Cajas de periféricos y equipos de impresión apiladas", caption: "Periféricos y accesorios" },
   { slug: "lote-portatiles-mesa", w: 1600, h: 1200, category: "entregas", alt: "Fila de cajas de equipos portátiles organizadas sobre una mesa", caption: "Alistamiento de portátiles" },
@@ -63,6 +68,20 @@ export function photo(slug: string): Photo {
   return p;
 }
 
+/**
+ * Photos safe for public galleries: excludes shots whose focal point is another
+ * organization's signage (thirdParty). Use this instead of PHOTOS in galleries.
+ */
+export function galleryPhotos(): Photo[] {
+  return PHOTOS.filter((p) => !p.thirdParty);
+}
+
+/** Categories that still have at least one gallery-safe photo (for filter chips) */
+export function galleryCategories(): PhotoCategory[] {
+  const used = new Set(galleryPhotos().map((p) => p.category));
+  return (Object.keys(PHOTO_CATEGORIES) as PhotoCategory[]).filter((c) => used.has(c));
+}
+
 /** size "lg" ≤1600px, "sm" ≤720px */
 export function photoSrc(slug: string, size: "lg" | "sm" = "lg") {
   return asset(`/media/photos/${slug}${size === "sm" ? "-sm" : ""}.webp`);
@@ -78,7 +97,10 @@ export const HERO_SLIDES = [
   "equipo-descargue-camion",
 ] as const;
 
-/** Shots used by the site-wide translucent ambient backdrop (small, blurred) */
+/**
+ * Shots used by the site-wide translucent ambient backdrop. Each has a tiny
+ * (96px, pre-blurred, <1 KB) copy in /public/media/ambient — see ambientSrc().
+ */
 export const AMBIENT_SLIDES = [
   "bodega-montacargas",
   "estibas-equipos",
@@ -89,6 +111,11 @@ export const AMBIENT_SLIDES = [
   "bodega-estibas",
   "recepcion-estibas-equipo",
 ] as const;
+
+/** Pre-blurred tiny copy for the ambient backdrop (no CSS blur filter needed) */
+export function ambientSrc(slug: (typeof AMBIENT_SLIDES)[number]) {
+  return asset(`/media/ambient/${slug}.webp`);
+}
 
 export type Video = {
   slug: string;
@@ -113,6 +140,9 @@ export function posterSrc(slug: string) {
 
 export const LOGO = {
   src: () => asset("/brand/logo-ajsystem.webp"),
+  /** Responsive srcSet (96/192/384/900 w) — pair with `sizes` */
+  srcSet: () =>
+    [96, 192, 384].map((w) => `${asset(`/brand/logo-ajsystem-${w}.webp`)} ${w}w`).concat(`${asset("/brand/logo-ajsystem.webp")} 900w`).join(", "),
   png: () => asset("/brand/logo-ajsystem.png"),
   w: 900,
   h: 892,

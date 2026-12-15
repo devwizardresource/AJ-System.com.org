@@ -78,11 +78,11 @@ export default function ServiceSectionNav({ items }: { items: SectionNavItem[] }
                   className={cn(
                     "inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 font-gothic text-xs font-semibold whitespace-nowrap transition-colors",
                     isActive
-                      ? "border-transparent bg-gradient-brand text-white"
+                      ? "border-transparent bg-gradient-cta text-white"
                       : "border-border bg-surface-solid text-fg-muted hover:text-fg",
                   )}
                 >
-                  <span className={cn("font-tech text-[0.6rem]", isActive ? "text-white/80" : "text-fg-subtle")}>
+                  <span className={cn("font-tech text-[0.6rem]", isActive ? "text-white/85" : "text-fg-subtle")}>
                     {String(i + 1).padStart(2, "0")}
                   </span>
                   {it.label}

@@ -42,13 +42,31 @@ def _list(key: str, default: str = "") -> list[str]:
     return [item.strip() for item in _str(key, default).split(",") if item.strip()]
 
 
+#: Minimum length of ADMIN_API_KEY; shorter keys leave the admin endpoint disabled.
+ADMIN_KEY_MIN_LENGTH = 32
+
+
+def _proxy_hops() -> int:
+    """TRUSTED_PROXY_HOPS, with backwards compatibility for TRUST_PROXY_HEADERS=true (= 1 hop)."""
+    hops = _int("TRUSTED_PROXY_HOPS", -1)
+    if hops >= 0:
+        return min(hops, 10)
+    if _bool("TRUST_PROXY_HEADERS", False):
+        logger.warning("TRUST_PROXY_HEADERS is deprecated: use TRUSTED_PROXY_HOPS=1 (one reverse proxy).")
+        return 1
+    return 0
+
+
 @dataclass
 class Settings:
     # --- HTTP -----------------------------------------------------------------
     cors_origins: list[str] = field(default_factory=lambda: ["http://localhost:3000"])
     max_body_bytes: int = 16_384
-    trust_proxy_headers: bool = False
-    enable_docs: bool = True
+    # Number of trusted reverse proxies in front of the API that append the
+    # client address to X-Forwarded-For. 0 = ignore the header (API exposed
+    # directly). See `_client_ip` in routes/contact.py.
+    trusted_proxy_hops: int = 0
+    enable_docs: bool = False
 
     # --- Storage ----------------------------------------------------------------
     contact_db_path: Path = Path("./data/contact.db")
@@ -76,14 +94,16 @@ class Settings:
 
     # --- Admin ------------------------------------------------------------------
     admin_api_key: str = ""
+    admin_rate_limit_max: int = 10
+    admin_rate_limit_window_seconds: int = 600
 
     @classmethod
     def from_env(cls) -> "Settings":
         settings = cls(
             cors_origins=_list("CORS_ORIGINS", "http://localhost:3000"),
             max_body_bytes=max(1_024, _int("MAX_BODY_BYTES", 16_384)),
-            trust_proxy_headers=_bool("TRUST_PROXY_HEADERS", False),
-            enable_docs=_bool("ENABLE_DOCS", True),
+            trusted_proxy_hops=_proxy_hops(),
+            enable_docs=_bool("ENABLE_DOCS", False),
             contact_db_path=Path(_str("CONTACT_DB_PATH", "./data/contact.db")),
             contact_log_path=Path(_str("CONTACT_LOG_PATH", "./data/contact.log.jsonl")),
             ip_hash_salt=_str("IP_HASH_SALT"),
@@ -101,6 +121,8 @@ class Settings:
             smtp_timeout_seconds=max(1, _int("SMTP_TIMEOUT_SECONDS", 15)),
             notify_to=_list("NOTIFY_TO"),
             admin_api_key=_str("ADMIN_API_KEY"),
+            admin_rate_limit_max=max(1, _int("ADMIN_RATE_LIMIT_MAX", 10)),
+            admin_rate_limit_window_seconds=max(1, _int("ADMIN_RATE_LIMIT_WINDOW_SECONDS", 600)),
         )
         return settings
 
@@ -121,8 +143,12 @@ class Settings:
         return bool(self.smtp_host and self.notify_to and (self.smtp_from or self.smtp_user))
 
     @property
+    def admin_key_too_short(self) -> bool:
+        return bool(self.admin_api_key) and len(self.admin_api_key) < ADMIN_KEY_MIN_LENGTH
+
+    @property
     def admin_enabled(self) -> bool:
-        return bool(self.admin_api_key)
+        return bool(self.admin_api_key) and not self.admin_key_too_short
 
 
 @lru_cache

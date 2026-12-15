@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { ShieldCheckIcon } from "@/components/icons/BrandIcons";
 import { COOKIE_ACK_KEY } from "./storage";
 
@@ -41,12 +41,22 @@ function acknowledge() {
 }
 
 /**
- * Small, unobtrusive notice about technically necessary storage.
- * Bottom-left on ≥sm (clear of the WhatsApp button at bottom-right);
- * full width above the WhatsApp button on mobile.
+ * Compact, opaque notice about technically necessary storage.
+ * - Mobile: slim bottom sheet (one short line + inline button), flush with the
+ *   bottom edge so it never covers the hero CTAs.
+ * - ≥sm: small card at bottom-left (the WhatsApp button lives at bottom-right).
+ * While visible it sets `data-cookie-open` on <html> so global CSS can lift
+ * floating elements (WhatsApp FAB) above the sheet on mobile.
  */
 export default function CookieNotice() {
   const acknowledged = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+
+  useEffect(() => {
+    if (acknowledged) return;
+    const root = document.documentElement;
+    root.setAttribute("data-cookie-open", "");
+    return () => root.removeAttribute("data-cookie-open");
+  }, [acknowledged]);
 
   if (acknowledged) return null;
 
@@ -54,34 +64,30 @@ export default function CookieNotice() {
     <div
       role="region"
       aria-label="Aviso sobre cookies y almacenamiento local"
-      className="fixed inset-x-3 bottom-[5.25rem] z-40 animate-fade-up sm:inset-x-auto sm:bottom-6 sm:left-6 sm:max-w-sm"
+      className="fixed inset-x-0 bottom-0 z-40 animate-fade-up sm:inset-x-auto sm:bottom-6 sm:left-6 sm:w-[21rem]"
     >
-      <div className="border-gradient glass relative rounded-2xl p-4 shadow-lift sm:p-5">
-        <div className="flex items-start gap-3">
-          <span aria-hidden className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-surface-solid text-accent ring-1 ring-border">
-            <ShieldCheckIcon className="h-4.5 w-4.5" gradient />
-          </span>
-          <div className="min-w-0">
-            <p className="font-tech text-[0.62rem] font-semibold tracking-[0.18em] text-accent uppercase">Privacidad</p>
-            <p className="mt-1.5 text-[0.85rem] leading-relaxed text-fg-muted">
-              Solo usamos almacenamiento técnicamente necesario para recordar tus preferencias. Sin rastreo ni publicidad. Más
-              información en la{" "}
-              <Link href="/legal/cookies/" className="font-medium text-accent underline underline-offset-2">
-                política de cookies
-              </Link>{" "}
-              y la{" "}
-              <Link href="/legal/privacidad/" className="font-medium text-accent underline underline-offset-2">
-                política de privacidad
-              </Link>
-              .
-            </p>
-          </div>
-        </div>
-        <div className="mt-3 flex justify-end">
+      <div className="flex items-center gap-3 rounded-t-2xl border-t border-border bg-surface-solid px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-lift sm:items-start sm:rounded-2xl sm:border sm:p-4">
+        <span
+          aria-hidden
+          className="hidden h-8 w-8 shrink-0 place-items-center rounded-lg bg-surface-2 text-accent ring-1 ring-border sm:grid"
+        >
+          <ShieldCheckIcon className="h-4.5 w-4.5" gradient />
+        </span>
+        <div className="flex min-w-0 flex-1 items-center gap-3 sm:flex-col sm:items-stretch sm:gap-3">
+          <p className="min-w-0 flex-1 text-[0.8rem] leading-snug text-fg-muted sm:text-[0.85rem] sm:leading-relaxed">
+            <span className="sm:hidden">Solo almacenamiento técnico necesario, sin rastreo. </span>
+            <span className="hidden sm:inline">
+              <span className="font-semibold text-fg">Sin rastreo ni publicidad.</span> Solo usamos almacenamiento local
+              técnicamente necesario.{" "}
+            </span>
+            <Link href="/legal/cookies/" className="font-medium whitespace-nowrap text-accent underline underline-offset-2">
+              Más información
+            </Link>
+          </p>
           <button
             type="button"
             onClick={acknowledge}
-            className="inline-flex h-9 items-center justify-center rounded-full bg-gradient-brand px-5 font-gothic text-sm font-semibold text-white shadow-soft transition hover:brightness-110"
+            className="inline-flex h-9 shrink-0 items-center justify-center rounded-full bg-gradient-cta px-4 font-gothic text-sm font-semibold text-white shadow-soft transition hover:shadow-lift focus-visible:outline-2 focus-visible:outline-offset-2 sm:self-end sm:px-5"
           >
             Entendido
           </button>

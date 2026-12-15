@@ -11,6 +11,7 @@ which check it failed.
 """
 
 import hmac
+import ipaddress
 import logging
 from typing import Annotated
 
@@ -30,15 +31,33 @@ router = APIRouter(tags=["contact"])
 
 
 def _client_ip(request: Request, settings: Settings) -> str:
-    if settings.trust_proxy_headers:
-        forwarded = request.headers.get("x-forwarded-for", "")
-        first = forwarded.split(",")[0].strip()
-        if first:
-            return first
-        real = request.headers.get("x-real-ip", "").strip()
-        if real:
-            return real
-    return request.client.host if request.client else "unknown"
+    """Client address used for rate limiting.
+
+    Proxies APPEND the address they saw to X-Forwarded-For, so only the right
+    end of the list is trustworthy: with N trusted proxies the real client is
+    `parts[-N]`. Anything to its left is whatever the client chose to send.
+    """
+    direct = request.client.host if request.client else "unknown"
+    hops = settings.trusted_proxy_hops
+    if hops <= 0:
+        return direct
+    parts = [p.strip() for p in request.headers.get("x-forwarded-for", "").split(",") if p.strip()]
+    if len(parts) < hops:
+        return direct
+    return parts[-hops]
+
+
+def _rate_key(ip: str) -> str:
+    """Bucket IPv6 clients by /64 (one subscriber usually owns the whole prefix)."""
+    try:
+        addr = ipaddress.ip_address(ip)
+    except ValueError:
+        return ip
+    if isinstance(addr, ipaddress.IPv6Address):
+        if addr.ipv4_mapped is not None:
+            return str(addr.ipv4_mapped)
+        return str(ipaddress.ip_network(f"{addr}/64", strict=False))
+    return str(addr)
 
 
 def _success_message(settings: Settings) -> str:
@@ -55,6 +74,7 @@ def _success_message(settings: Settings) -> str:
         422: {"description": "Datos inválidos"},
         429: {"description": "Demasiadas solicitudes"},
         413: {"description": "Solicitud demasiado grande"},
+        503: {"description": "No fue posible almacenar la solicitud"},
     },
 )
 def post_contact(payload: ContactIn, request: Request, background: BackgroundTasks):
@@ -62,7 +82,7 @@ def post_contact(payload: ContactIn, request: Request, background: BackgroundTas
     store: ContactStore = request.app.state.store
     limiter: RateLimiter = request.app.state.limiter
 
-    ip_hash = hash_ip(_client_ip(request, settings), settings.ip_hash_salt)
+    ip_hash = hash_ip(_rate_key(_client_ip(request, settings)), settings.ip_hash_salt)
 
     allowed, retry_after = limiter.hit(ip_hash)
     if not allowed:
@@ -81,13 +101,24 @@ def post_contact(payload: ContactIn, request: Request, background: BackgroundTas
         logger.info("Discarded automated submission (%s) ip=%s", reason, ip_hash[:12])
         return ContactOut(ok=True, id=decoy_reference(), message=_success_message(settings))
 
-    record = save_contact(
-        store,
-        payload,
-        ip_hash=ip_hash,
-        user_agent=request.headers.get("user-agent", ""),
-        origin=request.headers.get("origin") or request.headers.get("referer", ""),
-    )
+    try:
+        record = save_contact(
+            store,
+            payload,
+            ip_hash=ip_hash,
+            user_agent=request.headers.get("user-agent", ""),
+            origin=request.headers.get("origin") or request.headers.get("referer", ""),
+        )
+    except Exception:  # noqa: BLE001 - answer from inside the app so CORS headers are kept
+        logger.exception("Could not store contact request")
+        return JSONResponse(
+            status_code=503,
+            content={
+                "ok": False,
+                "message": "No pudimos registrar tu solicitud en este momento. Inténtalo de nuevo en unos "
+                "minutos o escríbenos directamente por correo o WhatsApp.",
+            },
+        )
     logger.info("Stored contact request %s", record["id"])
 
     if settings.smtp_enabled:
@@ -106,9 +137,22 @@ def list_submissions(
     if not settings.admin_enabled:
         # Endpoint disabled when ADMIN_API_KEY is not configured.
         raise HTTPException(status_code=404, detail="Not Found")
+
+    # Brute-force guard: only failed attempts count, so a legitimate admin
+    # polling the endpoint is never locked out.
+    admin_limiter: RateLimiter = request.app.state.admin_limiter
+    key = "admin:" + hash_ip(_rate_key(_client_ip(request, settings)), settings.ip_hash_salt)
+    allowed, retry_after = admin_limiter.check(key)
+    if not allowed:
+        raise HTTPException(
+            status_code=429,
+            detail="Demasiados intentos fallidos. Intenta de nuevo más tarde.",
+            headers={"Retry-After": str(retry_after)},
+        )
     if not x_api_key or not hmac.compare_digest(
         x_api_key.encode("utf-8"), settings.admin_api_key.encode("utf-8")
     ):
+        admin_limiter.hit(key)
         raise HTTPException(status_code=401, detail="API key inválida o ausente.")
 
     store: ContactStore = request.app.state.store

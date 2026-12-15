@@ -4,14 +4,16 @@ import { BrandLogo, BrandRing } from "@/components/brand/Brand";
 import { ArrowRightIcon } from "@/components/icons/BrandIcons";
 import { ButtonLink, Container, Kicker } from "@/components/ui/primitives";
 
+// Next injects <meta name="robots" content="noindex"> on 404 by itself (no duplicate here),
+// and a 404 must never declare a canonical URL.
 export const metadata: Metadata = {
   title: "Página no encontrada",
   description: "La página que buscas no existe o cambió de dirección.",
-  robots: { index: false, follow: true },
+  alternates: { canonical: null },
 };
 
 const QUICK_LINKS = [
-  { label: "Nosotros", href: "/nosotros/", text: "Conoce nuestras seis áreas integradas." },
+  { label: "Nosotros", href: "/nosotros/", text: "Quiénes somos y cómo trabajamos." },
   { label: "Servicios", href: "/servicios/", text: "Equipos, servicios tecnológicos y software." },
   { label: "Novedades", href: "/novedades/", text: "Guías prácticas para tu operación." },
   { label: "Contacto", href: "/contacto/", text: "Cuéntanos qué necesitas." },
@@ -32,13 +34,15 @@ export default function NotFound() {
           <BrandRing spin strokeWidth={4} className="absolute inset-0 h-full w-full" />
           <BrandRing strokeWidth={2} className="absolute inset-6 h-[calc(100%-3rem)] w-[calc(100%-3rem)] animate-spin-slower opacity-60" />
           <span aria-hidden className="absolute top-3 left-1/2 h-2.5 w-2.5 -translate-x-1/2 animate-pulse-dot rounded-full bg-brand-cyan" />
-          <BrandLogo size={120} plate priority className="animate-float" />
+          <BrandLogo size={120} sizes="128px" plate priority className="h-28 w-28 animate-float sm:h-32 sm:w-32" />
         </div>
 
-        <p aria-hidden className="mt-10 font-tech text-7xl leading-none font-black tracking-[0.08em] text-gradient sm:text-8xl">
+        <p aria-hidden className="mt-10 font-num text-7xl leading-none font-black tracking-[0.04em] text-gradient sm:text-8xl">
           404
         </p>
-        <Kicker className="mt-6 justify-center">Error 404 · Página no encontrada</Kicker>
+        <Kicker center className="mt-6">
+          Error 404 · Página no encontrada
+        </Kicker>
         <h1 className="mt-4 max-w-2xl font-display text-3xl leading-tight font-bold text-fg sm:text-4xl lg:text-5xl">
           No encontramos la página que buscas
         </h1>
@@ -59,7 +63,7 @@ export default function NotFound() {
         </div>
 
         <nav aria-label="Enlaces útiles" className="mt-16 w-full max-w-4xl">
-          <ul className="grid gap-4 text-left sm:grid-cols-2 lg:grid-cols-4">
+          <ul className="grid grid-cols-1 gap-4 text-left sm:grid-cols-2 lg:grid-cols-4">
             {QUICK_LINKS.map((l) => (
               <li key={l.href}>
                 <Link

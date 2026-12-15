@@ -6,20 +6,20 @@ import { FeaturedNewsCard, toSummary } from "@/components/news/NewsCard";
 import NewsBrowser from "@/components/news/NewsBrowser";
 import NewsCta from "@/components/news/NewsCta";
 import { NEWS_CATEGORIES, newsSorted } from "@/content/news";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
+  path: "/novedades/",
   title: "Novedades y guías prácticas",
   description:
     "Guías y buenas prácticas sobre renovación de equipos de cómputo, recepción de lotes, alistamiento de puestos de trabajo y soporte técnico para empresas y entidades.",
-  alternates: { canonical: "/novedades/" },
-  openGraph: {
-    title: "Novedades y guías prácticas | AJ System",
-    description:
-      "Contenidos útiles para planear, recibir, desplegar y mantener la tecnología de tu empresa.",
-    url: "/novedades/",
-    type: "website",
-  },
-};
+  keywords: [
+    "renovación de equipos de cómputo",
+    "recepción de lotes de equipos",
+    "alistamiento de puestos de trabajo",
+    "soporte técnico preventivo",
+  ],
+});
 
 export default function NovedadesPage() {
   const articles = newsSorted().map(toSummary);

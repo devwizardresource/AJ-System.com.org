@@ -1,3 +1,7 @@
+"use client";
+
+import { useState } from "react";
+import { PauseIcon, PlayIcon } from "@/components/icons/BrandIcons";
 import { cn } from "@/lib/asset";
 
 const ROW_A = [
@@ -22,7 +26,7 @@ const ROW_B = [
   "Gestión contractual",
 ];
 
-function Row({ items, reverse = false }: { items: string[]; reverse?: boolean }) {
+function Row({ items, reverse = false, paused }: { items: string[]; reverse?: boolean; paused: boolean }) {
   const list = (hidden: boolean) => (
     <ul
       aria-hidden={hidden || undefined}
@@ -50,6 +54,7 @@ function Row({ items, reverse = false }: { items: string[]; reverse?: boolean })
           "flex w-max animate-marquee group-hover:[animation-play-state:paused]",
           reverse && "[animation-direction:reverse] [animation-duration:52s]",
         )}
+        style={paused ? { animationPlayState: "paused" } : undefined}
       >
         {list(false)}
         {list(true)}
@@ -58,12 +63,27 @@ function Row({ items, reverse = false }: { items: string[]; reverse?: boolean })
   );
 }
 
-/** Two counter-scrolling bands with what AJ System supplies and operates. */
+/**
+ * Two counter-scrolling bands with what AJ System supplies and operates.
+ * Pauses on hover and with a visible button (WCAG 2.2.2 — keyboard/touch users).
+ */
 export default function CapabilityMarquee({ className }: { className?: string }) {
+  const [paused, setPaused] = useState(false);
   return (
     <div className={cn("flex flex-col gap-3 sm:gap-4", className)} aria-label="Capacidades de AJ System" role="region">
-      <Row items={ROW_A} />
-      <Row items={ROW_B} reverse />
+      <Row items={ROW_A} paused={paused} />
+      <Row items={ROW_B} reverse paused={paused} />
+      <div className="mx-auto flex w-full max-w-7xl justify-end px-5 sm:px-6 lg:px-8">
+        <button
+          type="button"
+          onClick={() => setPaused((v) => !v)}
+          aria-pressed={paused}
+          className="glass inline-flex h-9 items-center gap-2 rounded-full px-3.5 font-tech text-[0.6rem] font-semibold tracking-[0.14em] text-fg-muted uppercase transition-colors hover:border-border-strong hover:text-fg"
+        >
+          {paused ? <PlayIcon className="h-3 w-3" /> : <PauseIcon className="h-3 w-3" />}
+          Pausar animación
+        </button>
+      </div>
     </div>
   );
 }

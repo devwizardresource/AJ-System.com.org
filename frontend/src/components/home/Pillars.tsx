@@ -6,18 +6,13 @@ import { PILLARS, type PillarId } from "@/content/areas";
 import { photo, photoSrc } from "@/content/media";
 import { servicesByPillar } from "@/content/services";
 import CapabilityMarquee from "./parts/CapabilityMarquee";
+import { PILLAR_TINT } from "./parts/pillar-style";
 
 /** What each line covers (descriptive, no claims) */
 const TAGS: Record<PillarId, string[]> = {
   equipos: ["Computadores", "Portátiles", "Todo en uno", "Impresoras", "Periféricos"],
   servicios: ["Alistamiento", "Instalación", "Mesa de ayuda", "Mantenimiento"],
   software: ["Licenciamiento", "Desarrollo", "Integración", "Tableros"],
-};
-
-const TINT: Record<PillarId, string> = {
-  equipos: "var(--brand-cyan)",
-  servicios: "var(--brand-indigo)",
-  software: "var(--brand-magenta)",
 };
 
 export default function Pillars() {
@@ -34,12 +29,12 @@ export default function Pillars() {
             }
             lead="Suministramos los equipos, los ponemos a funcionar y los conectamos con el software que necesita tu empresa. Todo coordinado por un mismo equipo."
           />
-          <p className="max-w-xs font-tech text-[0.65rem] leading-relaxed font-semibold tracking-[0.18em] text-fg-subtle uppercase lg:text-right">
+          <p className="max-w-xs font-tech text-[0.65rem] leading-relaxed font-semibold tracking-[0.14em] text-fg-subtle uppercase lg:text-right">
             Equipos <span className="text-accent">→</span> Servicios <span className="text-accent">→</span> Software
           </p>
         </div>
 
-        <ul className="mt-14 grid gap-6 md:grid-cols-2 lg:grid-cols-3 lg:gap-7">
+        <ul className="mt-14 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 lg:gap-7">
           {PILLARS.map((p, i) => {
             const ph = photo(p.photo);
             const related = servicesByPillar(p.id);
@@ -61,13 +56,13 @@ export default function Pillars() {
                     <div
                       aria-hidden
                       className="absolute inset-0 mix-blend-multiply opacity-40 transition-opacity duration-500 group-hover:opacity-20"
-                      style={{ background: `linear-gradient(150deg, ${TINT[p.id]}, transparent 65%)` }}
+                      style={{ background: `linear-gradient(150deg, ${PILLAR_TINT[p.id]}, transparent 65%)` }}
                     />
                     <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#050816]/80 via-[#050816]/15 to-transparent" />
                     <div aria-hidden className="absolute inset-0 bg-dots-tech opacity-30 mask-fade-b" />
 
-                    <span className="absolute top-4 left-4 font-tech text-[0.6rem] font-semibold tracking-[0.22em] text-white/85 uppercase">
-                      Línea <span className="text-sm">0{i + 1}</span>
+                    <span className="absolute top-4 left-4 inline-flex items-baseline gap-1.5 rounded-full bg-[#050816]/55 px-2.5 py-1 font-tech text-[0.6rem] font-semibold tracking-[0.14em] text-white uppercase backdrop-blur-sm">
+                      Línea <span className="text-xs">0{i + 1}</span>
                     </span>
                     <span className="absolute right-4 bottom-4 left-4 flex items-end justify-between gap-3">
                       <span className="font-gothic text-xs text-white/80">{ph.caption}</span>
@@ -94,8 +89,8 @@ export default function Pillars() {
                     </ul>
 
                     {related.length ? (
-                      <div className="mt-auto pt-6">
-                        <p className="font-tech text-[0.6rem] font-semibold tracking-[0.22em] text-fg-subtle uppercase">
+                      <div className="mt-6">
+                        <p className="font-tech text-[0.6rem] font-semibold tracking-[0.16em] text-fg-subtle uppercase">
                           Servicios relacionados
                         </p>
                         <ul className="mt-3 divide-y divide-border border-t border-border">
@@ -113,6 +108,19 @@ export default function Pillars() {
                         </ul>
                       </div>
                     ) : null}
+
+                    {/* Footer pinned to the bottom so cards of different length still end aligned */}
+                    <div className="mt-auto pt-6">
+                      <Link
+                        href={`/servicios/#linea-${p.id}`}
+                        className="group/line inline-flex items-center gap-2 rounded-full border border-border bg-surface-solid/70 py-2 pr-3 pl-4 font-gothic text-sm font-semibold text-fg transition-colors hover:border-border-strong hover:text-accent"
+                      >
+                        <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: PILLAR_TINT[p.id] }} />
+                        Ver la línea completa
+                        <span className="sr-only">: {p.name}</span>
+                        <ArrowRightIcon className="h-4 w-4 transition-transform duration-300 group-hover/line:translate-x-1" />
+                      </Link>
+                    </div>
                   </div>
                 </article>
               </Reveal>

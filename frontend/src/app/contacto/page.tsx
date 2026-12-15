@@ -6,25 +6,31 @@ import { ButtonLink, Container, Section, SectionHeading } from "@/components/ui/
 import { ContactPanel, TrustNotes } from "@/components/contact/ContactSection";
 import { MailIcon, WhatsAppIcon } from "@/components/icons/BrandIcons";
 import { SITE, whatsappHref } from "@/lib/site";
+import { photo } from "@/content/media";
+import { ogPhoto, pageMeta } from "@/lib/seo";
+import { jsonLdString } from "@/lib/jsonld";
 
-const TITLE = "Contacto";
+/** Neutral photo of AJ System's own operation (no third-party signage). */
+const HERO_PHOTO = "equipos-portatiles-entrega";
+const hero = photo(HERO_PHOTO);
+
 const DESCRIPTION = `Solicita una cotización de equipos tecnológicos, servicios o software para tu empresa. Escríbenos por formulario, correo o WhatsApp: respuesta estimada en ${SITE.responseTime}.`;
 
-export const metadata: Metadata = {
-  title: TITLE,
+export const metadata: Metadata = pageMeta({
+  path: "/contacto/",
+  title: "Contacto",
   description: DESCRIPTION,
-  alternates: { canonical: "/contacto/" },
-  openGraph: {
-    title: `${TITLE} | ${SITE.name}`,
-    description: DESCRIPTION,
-    url: "/contacto/",
-  },
-};
+  image: ogPhoto(hero),
+  imageAlt: hero.alt,
+});
 
 const STEPS = [
   {
     title: "Recibimos y registramos",
-    text: "Tu solicitud queda registrada con un número de referencia y se asigna al área responsable según el servicio que elegiste.",
+    // Without NEXT_PUBLIC_API_URL the form opens the visitor's e-mail: no reference number is issued.
+    text: SITE.apiUrl
+      ? "Tu solicitud queda registrada con un número de referencia y se asigna al área responsable según el servicio que elegiste."
+      : "Se abre tu correo con la solicitud lista; al enviarla, la registramos y la asignamos al área responsable.",
   },
   {
     title: "Te contactamos",
@@ -43,19 +49,19 @@ const FAQ = [
   },
   {
     q: "¿Puedo cotizar equipos por cantidad?",
-    a: "Sí. Selecciona «Venta y suministro de equipos tecnológicos» o «Venta de equipos (otro)» e indica los tipos de equipo (computadores, portátiles, todo en uno, impresoras o periféricos) y las cantidades. También puedes pedir que incluyamos alistamiento, entrega e instalación.",
+    a: "Sí. Selecciona «Venta y suministro de equipos tecnológicos» u «Otros equipos o accesorios» e indica los tipos de equipo (computadores, portátiles, todo en uno, impresoras o periféricos) y las cantidades. También puedes pedir que incluyamos alistamiento, entrega e instalación.",
   },
   {
     q: "No sé qué servicio elegir, ¿qué hago?",
-    a: "Elige «Otro» y describe tu necesidad. Nuestro equipo revisa cada solicitud y la dirige al área que corresponde: gerencia, ingeniería, logística, soporte técnico, jurídica o contabilidad.",
+    a: "Elige «Otro» y describe tu necesidad. Un solo equipo revisa cada solicitud y la dirige al área responsable de atenderla; si hace falta, te llamamos para precisarla contigo.",
   },
   {
     q: "¿Cuánto tardan en responder?",
-    a: `El tiempo estimado de respuesta es de ${SITE.responseTime}. Nuestro horario de atención es ${SITE.businessHours.toLowerCase()}. Si tu solicitud es urgente, escríbenos también por WhatsApp.`,
+    a: `El tiempo estimado de respuesta es de ${SITE.responseTime}, contado en nuestro horario de atención (${SITE.businessHours.toLowerCase()}). Si tu solicitud es urgente, escríbenos también por WhatsApp.`,
   },
   {
     q: "¿Qué hacen con mis datos personales?",
-    a: "Los usamos únicamente para atender tu solicitud y contactarte, conforme a la Ley 1581 de 2012. Puedes conocer, actualizar, rectificar o solicitar la supresión de tus datos escribiendo a nuestro correo corporativo.",
+    a: `Los usamos para atender tu solicitud, enviarte la propuesta y gestionar la relación comercial, según la Ley 1581 de 2012 y nuestra política de tratamiento de datos. Solo te enviamos información comercial si lo autorizas en la casilla opcional del formulario. Puedes conocer, actualizar, rectificar o pedir la supresión de tus datos escribiendo a ${SITE.email}.`,
     link: { href: "/legal/privacidad/", label: "Lee nuestra política de tratamiento de datos" },
   },
 ] as const;
@@ -80,8 +86,8 @@ export default function ContactPage() {
             Hablemos de lo que <span className="text-gradient">tu empresa necesita</span>
           </>
         }
-        lead="Equipos, servicios tecnológicos o software: cuéntanos tu necesidad y un equipo con seis áreas integradas te acompaña desde la cotización hasta la entrega."
-        photo="recepcion-entidad-01"
+        lead="Equipos, servicios tecnológicos o software: cuéntanos tu necesidad y un solo equipo te acompaña desde la cotización hasta la entrega."
+        photo={HERO_PHOTO}
         crumbs={[{ label: "Contacto" }]}
       >
         <div className="flex flex-wrap gap-3">
@@ -92,9 +98,9 @@ export default function ContactPage() {
             <WhatsAppIcon className="h-5 w-5 text-[#1faa53]" />
             WhatsApp empresarial
           </ButtonLink>
-          <ButtonLink href={`mailto:${SITE.email}`} variant="ghost" size="lg">
-            <MailIcon className="h-5 w-5" />
-            {SITE.email}
+          <ButtonLink href={`mailto:${SITE.email}`} variant="ghost" size="lg" className="max-w-full">
+            <MailIcon className="h-5 w-5 shrink-0" />
+            <span className="truncate">{SITE.email}</span>
           </ButtonLink>
         </div>
       </PageHero>
@@ -103,7 +109,7 @@ export default function ContactPage() {
       <section id="formulario" aria-label="Formulario de contacto" className="relative scroll-mt-24 pb-20 md:pb-28">
         <Container>
           <Reveal>
-            <ContactPanel photoSlug="oficina-impresora-01" />
+            <ContactPanel photoSlug="oficina-impresora-01" headingLevel="h2" />
           </Reveal>
           <Reveal delay={120}>
             <TrustNotes className="mt-10 px-1" />
@@ -126,20 +132,22 @@ export default function ContactPage() {
               aria-hidden
               className="pointer-events-none absolute top-7 right-[16.66%] left-[16.66%] hidden h-px bg-gradient-brand opacity-60 md:block"
             />
-          <ol className="relative grid gap-6 md:grid-cols-3 md:gap-8">
-            {STEPS.map((step, i) => (
-              <Reveal as="li" key={step.title} delay={i * 120} className="relative">
-                <div className="glass border-gradient relative h-full rounded-3xl p-6 text-center shadow-soft sm:p-7">
-                  <span className="relative mx-auto -mt-1 grid h-14 w-14 place-items-center rounded-2xl bg-surface-solid shadow-lift">
-                    <span aria-hidden className="absolute inset-0 rounded-2xl bg-gradient-brand opacity-15" />
-                    <span className="relative font-tech text-lg font-bold text-gradient">{String(i + 1).padStart(2, "0")}</span>
-                  </span>
-                  <h3 className="mt-5 font-display text-lg font-bold tracking-tight text-fg">{step.title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-fg-muted">{step.text}</p>
-                </div>
-              </Reveal>
-            ))}
-          </ol>
+            <ol className="relative grid grid-cols-1 gap-6 md:grid-cols-3 md:gap-8">
+              {STEPS.map((step, i) => (
+                <Reveal as="li" key={step.title} delay={i * 120} className="relative">
+                  <div className="glass border-gradient relative h-full rounded-3xl p-6 text-center shadow-soft sm:p-7">
+                    <span className="relative mx-auto -mt-1 grid h-14 w-14 place-items-center rounded-2xl bg-surface-solid shadow-lift">
+                      <span aria-hidden className="absolute inset-0 rounded-2xl bg-gradient-brand opacity-15" />
+                      <span aria-hidden className="relative font-num text-2xl leading-none font-black text-gradient">
+                        {String(i + 1).padStart(2, "0")}
+                      </span>
+                    </span>
+                    <h3 className="mt-5 font-display text-lg font-bold tracking-tight text-fg">{step.title}</h3>
+                    <p className="mt-2 text-sm leading-relaxed text-fg-muted">{step.text}</p>
+                  </div>
+                </Reveal>
+              ))}
+            </ol>
           </div>
         </Container>
       </Section>
@@ -147,7 +155,7 @@ export default function ContactPage() {
       {/* FAQ lite */}
       <Section aria-labelledby="faq-contacto-titulo">
         <Container>
-          <div className="grid gap-10 lg:grid-cols-12 lg:gap-14">
+          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-14">
             <div className="lg:col-span-4">
               <SectionHeading
                 kicker="Preguntas frecuentes"
@@ -196,7 +204,7 @@ export default function ContactPage() {
 
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, "\\u003c") }}
+        dangerouslySetInnerHTML={{ __html: jsonLdString(faqJsonLd) }}
       />
     </>
   );

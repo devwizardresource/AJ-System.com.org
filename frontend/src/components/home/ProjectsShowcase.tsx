@@ -24,7 +24,7 @@ const FLOW = [
   },
   {
     title: "Entrega",
-    text: "Entregamos por lotes o puesto a puesto, verificando cada equipo junto a tu equipo.",
+    text: "Entregamos por lotes o puesto a puesto, verificando cada equipo junto a la persona que designes.",
     photo: "entrega-carro-plataforma",
   },
   {
@@ -49,7 +49,7 @@ export default function ProjectsShowcase() {
       />
       <Container>
         {/* Intro */}
-        <div className="grid gap-10 lg:grid-cols-12 lg:items-end">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-end">
           <Reveal className="lg:col-span-7">
             <SectionHeading
               kicker="Evidencia de experiencia"
@@ -63,7 +63,7 @@ export default function ProjectsShowcase() {
           </Reveal>
           <Reveal delay={120} className="lg:col-span-5">
             <div className="glass border-gradient rounded-3xl p-6 shadow-soft">
-              <p className="font-tech text-[0.65rem] font-semibold uppercase tracking-[0.2em] text-fg-subtle">Alcance operativo</p>
+              <p className="font-tech text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-fg-subtle">Alcance operativo</p>
               <ul className="mt-4 flex flex-wrap gap-2">
                 {SCOPE.map((s) => (
                   <li
@@ -76,8 +76,7 @@ export default function ProjectsShowcase() {
                 ))}
               </ul>
               <p className="mt-4 text-sm leading-relaxed text-fg-muted">
-                Logística, soporte técnico e ingeniería coordinados por un mismo equipo, con un solo interlocutor para tu
-                empresa.
+                Suministro, servicios y software bajo una sola coordinación, con un solo interlocutor para tu empresa.
               </p>
             </div>
           </Reveal>
@@ -98,7 +97,7 @@ export default function ProjectsShowcase() {
               aria-hidden
               className="absolute top-[1.375rem] right-[10%] left-[10%] hidden h-px bg-gradient-brand opacity-70 lg:block"
             />
-            <ol className="relative grid gap-5 lg:grid-cols-5 lg:gap-4">
+            <ol className="relative grid grid-cols-1 gap-5 lg:grid-cols-5 lg:gap-4">
             {FLOW.map((s, i) => {
               const p = photo(s.photo);
               return (
@@ -140,8 +139,8 @@ export default function ProjectsShowcase() {
         </div>
 
         {/* Video reels */}
-        <div className="mt-20 grid gap-10 md:mt-28 lg:grid-cols-12 lg:items-center lg:gap-12">
-          <Reveal className="lg:col-span-5">
+        <div className="mt-20 grid grid-cols-1 gap-10 md:mt-28 lg:grid-cols-12 lg:items-center lg:gap-10">
+          <Reveal className="lg:col-span-4">
             <Kicker>En video</Kicker>
             <h3 className="mt-4 font-display text-2xl leading-tight font-bold text-fg sm:text-3xl">
               La operación, tal como ocurre
@@ -157,7 +156,7 @@ export default function ProjectsShowcase() {
                 "Lotes rotulados y listos para distribución",
               ].map((t) => (
                 <li key={t} className="flex items-start gap-3 text-sm text-fg-muted">
-                  <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-gradient-brand text-white">
+                  <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-gradient-cta text-white">
                     <CheckIcon className="h-3 w-3" strokeWidth={2.4} />
                   </span>
                   {t}
@@ -170,7 +169,7 @@ export default function ProjectsShowcase() {
               </ButtonLink>
             </div>
           </Reveal>
-          <Reveal delay={120} className="lg:col-span-7">
+          <Reveal delay={120} className="lg:col-span-8">
             <VideoReels />
           </Reveal>
         </div>
@@ -198,7 +197,7 @@ export default function ProjectsShowcase() {
               </Link>
             </div>
           </Reveal>
-          <PhotoGallery filterable limit={12} className="mt-10" />
+          <PhotoGallery filterable limit={12} limitMobile={6} className="mt-10" />
         </div>
       </Container>
     </Section>

@@ -5,3 +5,5 @@
  */
 export const COOKIE_ACK_KEY = "ajs-cookies-ack";
 export const THEME_STORAGE_KEY = "ajs-theme";
+/** Timestamp of the last successful contact-form submission (anti-duplicate / anti-abuse cooldown). */
+export const CONTACT_COOLDOWN_KEY = "ajs-contact-last-sent";

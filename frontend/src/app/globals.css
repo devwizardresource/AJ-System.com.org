@@ -24,6 +24,11 @@
     var(--brand-magenta) 100%
   );
 
+  /* Darker gradient for surfaces that carry WHITE text (all stops ≥ 5.6:1 vs #fff) */
+  --grad-cta: linear-gradient(120deg, #2b55d0 0%, #3845c4 40%, #7a3cf0 75%, #9b1fc0 100%);
+  /* Gradient clipped onto text (light theme stops ≥ 4:1 on white) */
+  --grad-text: linear-gradient(120deg, #0b8aa6 0%, #2563eb 30%, #3845c4 55%, #7a3cf0 78%, #b01ad0 100%);
+
   /* Light theme (default) */
   --bg: #ffffff;
   --bg-soft: #f5f7fc;
@@ -34,7 +39,7 @@
   --border-strong: #cdd5e6;
   --fg: #0b1230;
   --fg-muted: #46506f;
-  --fg-subtle: #69739a;
+  --fg-subtle: #5f6a8d;
   /* Accent for TEXT (AA contrast on --bg) */
   --accent: #3140c8;
   --accent-2: #8a22b8;
@@ -47,6 +52,13 @@
     rgba(255, 255, 255, 0.88) 38%,
     rgba(255, 255, 255, 0.45) 70%,
     rgba(255, 255, 255, 0.2) 100%
+  );
+  /* Even veil for busy photos and narrow screens (text spans the full width) */
+  --hero-overlay-dense: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.93) 0%,
+    rgba(255, 255, 255, 0.88) 70%,
+    rgba(255, 255, 255, 0.95) 100%
   );
   color-scheme: light;
 }
@@ -64,6 +76,7 @@
   --fg-subtle: #7c88ad;
   --accent: #5fe0ff;
   --accent-2: #d98bff;
+  --grad-text: var(--grad-brand);
   --ring: rgba(95, 224, 255, 0.5);
   --shadow-color: 230 80% 2%;
   --backdrop-opacity: 0.16;
@@ -74,7 +87,21 @@
     rgba(5, 8, 22, 0.5) 70%,
     rgba(5, 8, 22, 0.3) 100%
   );
+  --hero-overlay-dense: linear-gradient(
+    180deg,
+    rgba(5, 8, 22, 0.92) 0%,
+    rgba(5, 8, 22, 0.86) 70%,
+    rgba(5, 8, 22, 0.95) 100%
+  );
   color-scheme: dark;
+}
+
+/* Below md the hero text runs across the whole photo: use the even veil */
+@media (width < 48rem) {
+  :root,
+  .dark {
+    --hero-overlay: var(--hero-overlay-dense);
+  }
 }
 
 @theme inline {
@@ -98,13 +125,14 @@
   --color-brand-purple: var(--brand-purple);
   --color-brand-magenta: var(--brand-magenta);
 
-  /* Typography: Montserrat (display) · Inter (body) · Century Gothic (gothic) · Orbitron (tech) */
+  /* Typography: Montserrat (display) · Inter (body) · Century Gothic (gothic) · Tektur (tech) · Doto (numerals) */
   --font-display: var(--font-montserrat), "Montserrat", system-ui, sans-serif;
   --font-sans: var(--font-inter), "Inter", system-ui, sans-serif;
   --font-gothic: "Century Gothic", "CenturyGothic", "AppleGothic",
     var(--font-didact), "Didact Gothic", var(--font-inter), sans-serif;
-  --font-tech: var(--font-orbitron), "Orbitron", var(--font-montserrat),
-    sans-serif;
+  --font-tech: var(--font-tektur), "Tektur", var(--font-montserrat), sans-serif;
+  /* Dot-matrix display font — ONLY for large numerals (≥ text-2xl): stats, step numbers, counters */
+  --font-num: var(--font-doto), "Doto", var(--font-tektur), monospace;
 
   --animate-fade-up: fade-up 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   --animate-float: float 7s ease-in-out infinite;
@@ -166,14 +194,20 @@
 /* Components / utilities                                              */
 /* ------------------------------------------------------------------ */
 @utility text-gradient {
-  background: var(--grad-brand);
+  background: var(--grad-text);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
+/* Decorative only (lines, rings, dots, glows). Never put text on it — use bg-gradient-cta. */
 @utility bg-gradient-brand {
   background-image: var(--grad-brand);
+}
+
+/* Surfaces carrying white text/icons (buttons, selected tabs/chips, badges) */
+@utility bg-gradient-cta {
+  background-image: var(--grad-cta);
 }
 
 /* Glass surface that lets the ambient photo backdrop show through */
@@ -273,28 +307,41 @@
   );
 }
 
-/* Kicker / eyebrow label in the tech font */
+/* Kicker / eyebrow label in the tech font (Tektur is wide: keep tracking moderate) */
 @utility kicker {
   font-family: var(--font-tech);
-  font-size: 0.7rem;
+  font-size: 0.64rem;
   font-weight: 600;
-  letter-spacing: 0.22em;
+  line-height: 1.5;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--accent);
+  @media (width >= 40rem) {
+    font-size: 0.7rem;
+    letter-spacing: 0.16em;
+  }
 }
 
-/* Scroll-reveal (see components/ui/Reveal.tsx) */
+/* Scroll-reveal (see components/ui/Reveal.tsx).
+   Content is hidden ONLY when JS runs (themeInitScript adds `.js` to <html>),
+   so it stays visible without JS, in readers and when printing. */
 .reveal {
-  opacity: 0;
-  transform: translateY(18px);
   transition:
     opacity 0.8s cubic-bezier(0.2, 0.7, 0.2, 1),
     transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
   transition-delay: var(--reveal-delay, 0ms);
 }
-.reveal[data-visible="true"] {
-  opacity: 1;
-  transform: none;
+.js .reveal:not([data-visible="true"]) {
+  opacity: 0;
+  transform: translateY(18px);
+}
+
+@media print {
+  .js .reveal:not([data-visible="true"]),
+  .reveal {
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -363,8 +410,20 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
   }
-  .reveal {
+  .js .reveal:not([data-visible="true"]) {
     opacity: 1;
     transform: none;
+  }
+}
+
+/* Lift the floating WhatsApp button above the mobile cookie sheet while it is visible */
+.wa-fab {
+  transition:
+    bottom 0.3s ease,
+    transform 0.3s ease;
+}
+@media (max-width: 639px) {
+  html[data-cookie-open] .wa-fab {
+    bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
   }
 }

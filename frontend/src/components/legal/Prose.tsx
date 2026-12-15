@@ -56,7 +56,7 @@ export function DataList({ rows }: { rows: { label: ReactNode; value: ReactNode 
   return (
     <dl className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
       {rows.map((r, i) => (
-        <div key={i} className="grid gap-1 px-5 py-4 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-6">
+        <div key={i} className="grid grid-cols-1 gap-1 px-5 py-4 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-6">
           <dt className="font-tech text-[0.65rem] font-semibold tracking-[0.14em] text-fg-subtle uppercase sm:pt-1">{r.label}</dt>
           <dd className="text-fg">{r.value}</dd>
         </div>

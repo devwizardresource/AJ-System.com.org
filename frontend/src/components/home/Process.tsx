@@ -1,43 +1,36 @@
-import { area, type AreaId } from "@/content/areas";
 import { ButtonLink, Container, Section, SectionHeading } from "@/components/ui/primitives";
 import Reveal from "@/components/ui/Reveal";
 
-const STEPS: { title: string; text: string; result: string; areas: AreaId[] }[] = [
+const STEPS: { title: string; text: string; result: string }[] = [
   {
     title: "Diagnóstico",
     text: "Entendemos tu operación, el número de usuarios, el uso de los equipos y los tiempos que necesitas.",
     result: "Requerimiento claro",
-    areas: ["gerencia", "ingenieria"],
   },
   {
     title: "Propuesta",
     text: "Diseñamos una solución con equipos, servicios y software ajustados a tu necesidad y presupuesto.",
     result: "Cotización formal",
-    areas: ["gerencia", "contabilidad"],
   },
   {
     title: "Contratación",
     text: "Formalizamos el acuerdo con acompañamiento jurídico y contable, y definimos el cronograma.",
     result: "Plan y cronograma",
-    areas: ["juridica", "contabilidad"],
   },
   {
     title: "Suministro e implementación",
     text: "Recibimos, alistamos y configuramos los equipos; implementamos el software requerido.",
     result: "Equipos listos",
-    areas: ["logistica", "ingenieria"],
   },
   {
     title: "Entrega y puesta en marcha",
     text: "Entregamos e instalamos en tus sedes, verificamos el funcionamiento y acompañamos el arranque.",
     result: "Puestos operando",
-    areas: ["logistica", "soporte"],
   },
   {
     title: "Soporte y mejora",
     text: "Atendemos incidencias, gestionamos garantías y proponemos mejoras para tu infraestructura.",
     result: "Operación continua",
-    areas: ["soporte", "ingenieria"],
   },
 ];
 
@@ -77,7 +70,7 @@ export default function Process() {
             className="absolute top-7 right-[calc(100%/12)] left-[calc(100%/12)] hidden h-0.5 animate-pulse rounded-full bg-gradient-brand blur-sm lg:block"
           />
 
-          <ol className="relative grid gap-8 lg:grid-cols-6 lg:gap-5">
+          <ol className="relative grid grid-cols-1 gap-8 lg:grid-cols-6 lg:gap-5">
             {STEPS.map((s, i) => (
               <Reveal as="li" key={s.title} delay={i * 90} className="relative lg:h-full">
                 <div className="grid grid-cols-[3.5rem_1fr] gap-5 lg:h-full lg:grid-cols-1 lg:grid-rows-[auto_1fr] lg:gap-0">
@@ -88,7 +81,7 @@ export default function Process() {
                         className="absolute inset-0 animate-pulse-dot rounded-full"
                         style={{ animationDelay: `${i * 0.35}s` }}
                       />
-                      <span className="font-tech text-base font-bold text-gradient">{pad(i + 1)}</span>
+                      <span className="text-gradient font-num text-2xl leading-none font-black">{pad(i + 1)}</span>
                     </span>
                   </div>
                   <div className="glass rounded-2xl p-5 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:shadow-lift lg:mt-6">
@@ -97,24 +90,10 @@ export default function Process() {
                       {s.title}
                     </h3>
                     <p className="mt-2 text-sm leading-relaxed text-fg-muted">{s.text}</p>
-                    <p className="mt-4 font-tech text-[0.58rem] font-semibold uppercase tracking-[0.18em] text-fg-subtle">
+                    <p className="mt-4 font-tech text-[0.6rem] font-semibold uppercase tracking-[0.12em] text-fg-subtle">
                       Resultado
                     </p>
                     <p className="mt-1 font-gothic text-sm font-semibold text-accent">{s.result}</p>
-                    <ul className="mt-4 flex flex-wrap gap-1.5" aria-label="Áreas que participan">
-                      {s.areas.map((id) => {
-                        const a = area(id);
-                        return (
-                          <li
-                            key={id}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-solid px-2 py-0.5 font-tech text-[0.55rem] font-semibold uppercase tracking-[0.12em] text-fg-muted"
-                          >
-                            <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: a.color }} />
-                            {a.short}
-                          </li>
-                        );
-                      })}
-                    </ul>
                   </div>
                 </div>
               </Reveal>

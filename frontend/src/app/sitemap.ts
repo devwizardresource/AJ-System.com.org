@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { LEGAL_UPDATED_ISO } from "@/components/legal/dates";
 import { NEWS } from "@/content/news";
 import { SERVICES } from "@/content/services";
 import { LEGAL_LINKS, SITE } from "@/lib/site";
@@ -15,7 +16,8 @@ function abs(path: string) {
 }
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const newest = NEWS.reduce((max, n) => (n.date > max ? n.date : max), "2026-12-13");
+  // Site launch / last content update; newer articles push it forward automatically
+  const newest = NEWS.reduce((max, n) => (n.date > max ? n.date : max), "2026-12-14");
   const siteUpdated = new Date(`${newest}T12:00:00Z`);
 
   const core: MetadataRoute.Sitemap = [
@@ -42,7 +44,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const legal: MetadataRoute.Sitemap = LEGAL_LINKS.map((l) => ({
     url: abs(l.href),
-    lastModified: new Date("2026-12-13T12:00:00Z"),
+    lastModified: new Date(`${LEGAL_UPDATED_ISO}T12:00:00Z`),
     changeFrequency: "yearly",
     priority: 0.3,
   }));

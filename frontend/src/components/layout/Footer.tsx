@@ -2,12 +2,14 @@ import Link from "next/link";
 import { BrandLogo, Wordmark } from "@/components/brand/Brand";
 import { ClockIcon, MailIcon, MapPinIcon, PhoneIcon, WhatsAppIcon } from "@/components/icons/BrandIcons";
 import { Container } from "@/components/ui/primitives";
-import { AREAS } from "@/content/areas";
+import { PILLARS } from "@/content/areas";
 import { SERVICES } from "@/content/services";
 import { LEGAL_LINKS, NAV, SITE, telHref, whatsappHref } from "@/lib/site";
 
 export default function Footer() {
   const year = new Date().getFullYear();
+  // legalName already ends in "S.A.S." — never append a second period
+  const owner = `${SITE.legalName}${SITE.nit ? ` · NIT ${SITE.nit}` : ""}`.replace(/\.$/, "");
   return (
     <footer className="dark relative overflow-hidden bg-[#050816] text-fg">
       <div aria-hidden className="absolute inset-x-0 top-0 h-px bg-gradient-brand" />
@@ -15,21 +17,27 @@ export default function Footer() {
       <div aria-hidden className="absolute inset-0 bg-grid-tech opacity-40 mask-fade-b" />
 
       <Container className="relative py-16 md:py-20">
-        <div className="grid gap-12 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
           <div className="lg:col-span-4">
             <Link href="/" className="inline-flex items-center gap-4" aria-label="AJ System — inicio">
-              <BrandLogo size={84} />
+              <BrandLogo size={72} sizes="72px" className="h-16 w-16 sm:h-[4.5rem] sm:w-[4.5rem]" />
               <Wordmark className="text-xl" />
             </Link>
             <p className="mt-6 max-w-sm font-gothic text-fg-muted">{SITE.tagline}</p>
-            <div className="mt-6 flex flex-wrap gap-2">
-              {AREAS.map((a) => (
-                <span key={a.id} className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1 text-xs text-fg-muted">
-                  <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: a.color }} />
-                  {a.name}
-                </span>
+            {/* The three business lines (the internal areas are presented once, on Nosotros) */}
+            <ul aria-label="Líneas de negocio" className="mt-6 flex flex-wrap gap-2">
+              {PILLARS.map((p) => (
+                <li key={p.id}>
+                  <Link
+                    href={`/servicios/#linea-${p.id}`}
+                    className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-xs text-fg-muted transition-colors hover:border-border-strong hover:text-fg"
+                  >
+                    <p.Icon className="h-3.5 w-3.5 text-accent" aria-hidden />
+                    {p.name}
+                  </Link>
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
 
           <nav aria-label="Mapa del sitio" className="grid grid-cols-2 gap-10 sm:grid-cols-3 lg:col-span-8">
@@ -89,8 +97,7 @@ export default function Footer() {
 
         <div className="mt-14 flex flex-col gap-4 border-t border-border pt-6 text-xs text-fg-subtle md:flex-row md:items-center md:justify-between">
           <p>
-            © {year} {SITE.legalName}
-            {SITE.nit ? ` · NIT ${SITE.nit}` : ""}. Todos los derechos reservados.
+            © {year} {owner}. Todos los derechos reservados.
           </p>
           <ul className="flex flex-wrap gap-x-5 gap-y-2">
             {LEGAL_LINKS.map((l) => (

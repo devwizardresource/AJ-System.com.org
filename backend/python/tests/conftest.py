@@ -34,7 +34,14 @@ ENV_KEYS = (
     "SMTP_FROM",
     "SMTP_USER",
     "TRUST_PROXY_HEADERS",
+    "TRUSTED_PROXY_HOPS",
+    "ENABLE_DOCS",
+    "ADMIN_RATE_LIMIT_MAX",
+    "ADMIN_RATE_LIMIT_WINDOW_SECONDS",
 )
+
+#: Admin key used by the `client` fixture (must be >= ADMIN_KEY_MIN_LENGTH).
+ADMIN_KEY = "test-admin-key-0123456789abcdef-xyz"
 
 
 @pytest.fixture
@@ -70,7 +77,7 @@ def make_client(
 
 @pytest.fixture
 def client(make_client: Callable[..., TestClient]) -> TestClient:
-    return make_client(ADMIN_API_KEY="secret-key")
+    return make_client(ADMIN_API_KEY=ADMIN_KEY)
 
 
 @pytest.fixture

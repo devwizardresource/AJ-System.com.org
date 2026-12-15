@@ -1,14 +1,18 @@
 import { ButtonLink, Container, Kicker } from "@/components/ui/primitives";
-import { LogisticaIcon } from "@/components/icons/BrandIcons";
+import { LogisticaIcon, ShieldCheckIcon, type IconProps } from "@/components/icons/BrandIcons";
 import HeroCore from "./hero/HeroCore";
 import { HeroBackdrop, HeroControls, HeroSlideshowProvider } from "./hero/HeroSlideshow";
 
-/** Facts that are true by definition of the company structure (no invented metrics). */
-const FACTS: { value?: string; label: string }[] = [
-  { value: "06", label: "áreas especializadas e integradas" },
+/** Facts that are true by definition of how the company works (no invented metrics). */
+type Fact =
+  | { value: string; label: string }
+  | { tag: string; Icon: (p: IconProps) => React.ReactElement; label: string };
+
+const FACTS: Fact[] = [
   { value: "03", label: "líneas de negocio: equipos, servicios y software" },
   { value: "01", label: "solo interlocutor para todo tu proyecto" },
-  { label: "Entrega e instalación en sitio, puesto a puesto" },
+  { tag: "En sitio", Icon: LogisticaIcon, label: "Entrega e instalación por lotes o puesto a puesto" },
+  { tag: "Por serial", Icon: ShieldCheckIcon, label: "Trazabilidad de cada equipo, de la bodega al puesto" },
 ];
 
 /** Keyframes used by the slide progress indicator (hoisted & deduped by React). */
@@ -27,7 +31,7 @@ export default function Hero() {
         <HeroBackdrop />
 
         <Container className="flex flex-1 items-center py-10 sm:py-14 lg:py-16">
-          <div className="grid w-full items-center gap-10 lg:grid-cols-12 lg:gap-8">
+          <div className="grid grid-cols-1 w-full items-center gap-10 lg:grid-cols-12 lg:gap-8">
             {/* Copy */}
             <div className="order-2 lg:order-1 lg:col-span-7">
               <div className="animate-fade-up">
@@ -35,7 +39,7 @@ export default function Hero() {
               </div>
               <h1
                 id="hero-title"
-                className="mt-5 animate-fade-up font-display text-[2.1rem] leading-[1.06] font-extrabold tracking-tight text-fg [animation-delay:80ms] sm:text-5xl lg:text-[3.6rem] xl:text-[4rem]"
+                className="mt-5 font-display text-[2.1rem] leading-[1.06] font-extrabold tracking-tight text-fg sm:text-5xl lg:text-[3.6rem] xl:text-[4rem]"
               >
                 Soluciones integrales en{" "}
                 <span className="text-gradient">tecnología, gestión y operaciones</span> empresariales.
@@ -76,12 +80,12 @@ export default function Hero() {
               >
                 <dt className="font-gothic text-[0.8rem] leading-snug text-fg-muted sm:text-sm">{f.label}</dt>
                 <dd className="flex h-9 items-center sm:h-10">
-                  {f.value ? (
-                    <span className="text-gradient font-tech text-3xl font-bold tracking-wider sm:text-4xl">{f.value}</span>
+                  {"value" in f ? (
+                    <span className="text-gradient font-num text-4xl leading-none font-black sm:text-[2.75rem]">{f.value}</span>
                   ) : (
                     <span className="inline-flex items-center gap-2">
-                      <LogisticaIcon gradient className="h-8 w-8" />
-                      <span className="font-tech text-xs font-bold tracking-[0.18em] text-accent uppercase">En sitio</span>
+                      <f.Icon gradient className="h-7 w-7 sm:h-8 sm:w-8" />
+                      <span className="font-tech text-xs font-bold tracking-[0.14em] text-accent uppercase">{f.tag}</span>
                     </span>
                   )}
                 </dd>
@@ -94,7 +98,7 @@ export default function Hero() {
             <a
               href="#lineas"
               aria-label="Desplázate para conocer nuestras líneas de negocio"
-              className="group hidden shrink-0 items-center gap-3 rounded-full px-2 py-1 font-tech text-[0.6rem] font-semibold tracking-[0.2em] text-fg-subtle uppercase transition-colors hover:text-accent md:inline-flex"
+              className="group hidden shrink-0 items-center gap-3 rounded-full px-2 py-1 font-tech text-[0.6rem] font-semibold tracking-[0.16em] text-fg-subtle uppercase transition-colors hover:text-accent md:inline-flex"
             >
               Explorar
               <span aria-hidden className="relative flex h-8 w-5 justify-center rounded-full border border-border-strong">

@@ -1,11 +1,12 @@
-import { AREAS } from "@/content/areas";
+import { PILLARS } from "@/content/areas";
 import { SITE, whatsappHref } from "@/lib/site";
 import { ClockIcon, WhatsAppIcon } from "@/components/icons/BrandIcons";
 import { BrandLogo, BrandRing } from "@/components/brand/Brand";
 import { ButtonLink, Container, Section } from "@/components/ui/primitives";
 import Reveal from "@/components/ui/Reveal";
+import { PILLAR_HEX } from "./parts/pillar-style";
 
-/** Home — closing call-to-action band (forced dark), logo inside an orbit of the six areas. */
+/** Home — closing call-to-action band (forced dark), logo inside an orbit of the three business lines. */
 export default function FinalCta() {
   return (
     <Section tone="contrast" aria-labelledby="cta-final-title" className="overflow-hidden">
@@ -19,7 +20,7 @@ export default function FinalCta() {
       </div>
 
       <Container className="relative">
-        <div className="grid items-center gap-14 lg:grid-cols-12 lg:gap-10">
+        <div className="grid grid-cols-1 items-center gap-14 lg:grid-cols-12 lg:gap-10">
           <Reveal className="lg:col-span-7">
             <p className="kicker inline-flex items-center gap-2">
               <span aria-hidden className="h-px w-6 bg-gradient-brand" />
@@ -60,23 +61,25 @@ export default function FinalCta() {
                 <BrandRing strokeWidth={4} className="h-full w-full opacity-50" />
               </div>
               <div className="absolute inset-[26%] rounded-full bg-[radial-gradient(circle,rgba(56,69,196,0.45),transparent_70%)] blur-xl" />
-              {/* Six area nodes on the outer orbit */}
+              {/* The three business lines travelling on the outer orbit */}
               <div className="absolute inset-0 animate-spin-slow">
-                {AREAS.map((a, i) => {
-                  const ang = (-90 + i * 60) * (Math.PI / 180);
+                {PILLARS.map((p, i) => {
+                  const ang = (-90 + i * 120) * (Math.PI / 180);
                   const x = 50 + Math.cos(ang) * 44;
                   const y = 50 + Math.sin(ang) * 44;
+                  const c = PILLAR_HEX[p.id];
                   return (
                     <span
-                      key={a.id}
-                      className="absolute grid h-10 w-10 -translate-x-1/2 -translate-y-1/2 place-items-center sm:h-12 sm:w-12"
+                      key={p.id}
+                      className="absolute grid h-12 w-12 -translate-x-1/2 -translate-y-1/2 place-items-center sm:h-14 sm:w-14"
                       style={{ left: `${x}%`, top: `${y}%` }}
                     >
+                      {/* counter-rotation keeps the icon upright while the orbit spins */}
                       <span
-                        className="grid h-full w-full animate-spin-slower place-items-center rounded-full border border-white/15 bg-[#0b1129]/90 backdrop-blur"
-                        style={{ color: a.color, boxShadow: `0 0 24px -6px ${a.color}`, animationDuration: "28s" }}
+                        className="grid h-full w-full animate-spin-slower place-items-center rounded-2xl border border-white/15 bg-[#0b1129]/90 backdrop-blur [animation-duration:28s]"
+                        style={{ boxShadow: `0 0 0 1px ${c}33, 0 0 28px -6px ${c}` }}
                       >
-                        <a.Icon className="h-5 w-5 sm:h-6 sm:w-6" />
+                        <p.Icon gradient className="h-6 w-6 sm:h-7 sm:w-7" />
                       </span>
                     </span>
                   );

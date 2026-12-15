@@ -30,7 +30,7 @@ export type Area = {
   color: string;
   Icon: (p: IconProps) => React.ReactElement;
   capabilities: string[];
-  /** Representative real photo (see content/media.ts) */
+  /** Representative real photo (see content/media.ts). Never a `thirdParty` photo; adjacent areas must not share near-identical shots. */
   photo: string;
 };
 
@@ -41,7 +41,7 @@ export const AREAS: Area[] = [
     short: "Gerencia",
     tagline: "Visión, dirección y gobierno corporativo.",
     description:
-      "Define la estrategia, alinea los objetivos de cada área y conduce la organización con indicadores medibles y decisiones basadas en datos.",
+      "Define la estrategia, alinea los objetivos de cada área y hace seguimiento a su gestión para que cada proyecto avance con un solo rumbo.",
     color: "#1ccaed",
     Icon: GerenciaIcon,
     capabilities: ["Planeación estratégica", "Gestión comercial", "Tableros ejecutivos", "Relación con clientes"],
@@ -93,7 +93,8 @@ export const AREAS: Area[] = [
     color: "#a43be8",
     Icon: JuridicaIcon,
     capabilities: ["Contratos", "Procesos de contratación", "Cumplimiento normativo", "Datos personales"],
-    photo: "recepcion-entidad-01",
+    // Neutral office shot (no third-party signage — see media.ts `thirdParty`)
+    photo: "oficina-impresora-02",
   },
   {
     id: "contabilidad",
@@ -101,11 +102,12 @@ export const AREAS: Area[] = [
     short: "Contabilidad",
     tagline: "Finanzas, tributación y control.",
     description:
-      "Garantiza información financiera confiable: facturación, cierres contables, obligaciones tributarias al día y reportes para la toma de decisiones.",
+      "Gestiona la facturación, los cierres contables y el cumplimiento tributario de la compañía, y prepara los reportes que apoyan la toma de decisiones.",
     color: "#c824e4",
     Icon: ContabilidadIcon,
     capabilities: ["Facturación", "Cierre contable", "Obligaciones tributarias", "Reportes financieros"],
-    photo: "oficina-impresora-01",
+    // Serial labels → control; avoids repeating the office shot used by Jurídica right above
+    photo: "cajas-hp-detalle",
   },
 ];
 

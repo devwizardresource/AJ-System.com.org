@@ -2,13 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import LegalDoc, { LEGAL_UPDATED, type LegalSection } from "@/components/legal/LegalDoc";
 import { List } from "@/components/legal/Prose";
+import { pageMeta } from "@/lib/seo";
 import { SITE, telHref } from "@/lib/site";
 
-export const metadata: Metadata = {
+const PATH = "/legal/terminos/";
+
+export const metadata: Metadata = pageMeta({
+  path: PATH,
   title: "Términos y condiciones de uso",
   description: `Condiciones de uso del sitio web de ${SITE.name}: uso permitido, propiedad intelectual, alcance de las cotizaciones, enlaces externos, responsabilidad y ley aplicable en Colombia.`,
-  alternates: { canonical: "/legal/terminos/" },
-};
+});
 
 const email = (
   <a href={`mailto:${SITE.email}`} className="break-all">
@@ -35,8 +38,8 @@ const sections: LegalSection[] = [
     title: "Sobre este sitio",
     body: (
       <p>
-        Este sitio tiene una finalidad informativa y comercial: presentar a {SITE.name}, sus áreas, servicios, contenidos y
-        canales de contacto. La información publicada es de carácter general y no constituye una oferta mercantil, una asesoría
+        Este sitio tiene una finalidad informativa y comercial: presentar a {SITE.name}, sus líneas de negocio, servicios,
+        contenidos y canales de contacto. La información publicada es de carácter general y no constituye una oferta mercantil, una asesoría
         técnica, jurídica o contable para un caso particular, ni un compromiso contractual.
       </p>
     ),
@@ -86,8 +89,9 @@ const sections: LegalSection[] = [
     body: (
       <>
         <p>
-          Las descripciones de servicios, equipos y soluciones publicadas en el sitio son orientativas. Las imágenes son
-          ilustrativas y pueden no corresponder exactamente a las referencias que se suministren en cada caso.
+          Las descripciones de servicios, equipos y soluciones publicadas en el sitio son orientativas. Las fotografías y
+          videos corresponden a nuestra operación real; las marcas, modelos y referencias que aparecen en ellos son ejemplos y
+          pueden no coincidir con los que se suministren en cada caso.
         </p>
         <p>
           Las cotizaciones o propuestas que te enviemos como respuesta a una solicitud son <strong>informativas y no vinculantes</strong>{" "}
@@ -193,7 +197,7 @@ export default function TerminosPage() {
       title="Términos y condiciones de uso"
       lead="Las reglas para usar este sitio web: qué puedes hacer, cómo protegemos nuestros contenidos y qué alcance tiene la información comercial que publicamos."
       crumb="Términos"
-      current="/legal/terminos/"
+      current={PATH}
       sections={sections}
     />
   );

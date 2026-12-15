@@ -1,4 +1,5 @@
 import { asset } from "@/lib/asset";
+import { jsonLdString } from "@/lib/jsonld";
 import { SITE } from "@/lib/site";
 
 /** Absolute URL for JSON-LD (site origin + basePath + path). */
@@ -12,7 +13,7 @@ export default function JsonLd({ data }: { data: Record<string, unknown> }) {
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }}
+      dangerouslySetInnerHTML={{ __html: jsonLdString(data) }}
     />
   );
 }

@@ -6,8 +6,8 @@ import { cn } from "@/lib/asset";
 
 /**
  * Lightweight article data (no body) — safe to pass to client components.
- * `dateLabel` is formatted on the server so client rendering can never differ
- * from the static HTML (no Intl/ICU hydration mismatch).
+ * `dateLabel` ("diciembre de 2026") is computed on the server, so client
+ * rendering can never differ from the static HTML.
  */
 export type NewsSummary = Omit<NewsArticle, "body"> & { dateLabel: string };
 
@@ -19,7 +19,9 @@ export function toSummary({ body: _body, ...rest }: NewsArticle): NewsSummary {
 export function NewsMeta({ article, className }: { article: NewsSummary; className?: string }) {
   return (
     <p className={cn("flex flex-wrap items-center gap-x-3 gap-y-1 font-tech text-[0.62rem] font-semibold tracking-[0.14em] text-fg-subtle uppercase", className)}>
-      <time dateTime={article.date}>{article.dateLabel}</time>
+      <span>
+        Publicado: <time dateTime={article.date}>{article.dateLabel}</time>
+      </span>
       <span aria-hidden className="h-1 w-1 rounded-full bg-border-strong" />
       <span className="inline-flex items-center gap-1.5">
         <ClockIcon className="h-3.5 w-3.5" />
@@ -104,11 +106,13 @@ export function FeaturedNewsCard({ article, headingLevel = "h2" }: { article: Ne
   const H = headingLevel;
   const href = `/novedades/${article.slug}/`;
   return (
-    <article className="group border-gradient glass relative grid overflow-hidden rounded-[2rem] shadow-lift lg:grid-cols-[1.15fr_1fr]">
+    <article className="group border-gradient glass relative grid grid-cols-1 overflow-hidden rounded-[2rem] shadow-lift lg:grid-cols-[1.15fr_1fr]">
       <div className="relative min-h-64 overflow-hidden sm:min-h-80">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={photoSrc(article.photo)}
+          srcSet={`${photoSrc(article.photo, "sm")} 720w, ${photoSrc(article.photo)} 1600w`}
+          sizes="(min-width: 1024px) 50vw, 100vw"
           alt={p.alt}
           width={p.w}
           height={p.h}
@@ -119,9 +123,9 @@ export function FeaturedNewsCard({ article, headingLevel = "h2" }: { article: Ne
         <div aria-hidden className="absolute inset-0 bg-gradient-to-tr from-[#050816]/70 via-[#050816]/10 to-transparent" />
         <div aria-hidden className="absolute inset-0 bg-grid-tech opacity-30 mix-blend-overlay" />
         <div className="absolute top-5 left-5 flex flex-wrap gap-2">
-          <span className="inline-flex items-center gap-2 rounded-full bg-gradient-brand px-3 py-1 font-tech text-[0.6rem] font-semibold tracking-[0.16em] text-white uppercase shadow-soft">
+          <span className="inline-flex items-center gap-2 rounded-full bg-gradient-cta px-3 py-1 font-tech text-[0.6rem] font-semibold tracking-[0.14em] text-white uppercase shadow-soft">
             <span aria-hidden className="h-1.5 w-1.5 animate-pulse-dot rounded-full bg-white" />
-            Más reciente
+            Destacada
           </span>
           <CategoryBadge category={article.category} />
         </div>
@@ -135,7 +139,7 @@ export function FeaturedNewsCard({ article, headingLevel = "h2" }: { article: Ne
           </Link>
         </H>
         <p className="mt-4 font-gothic text-lg leading-relaxed text-fg-muted">{article.excerpt}</p>
-        <span aria-hidden className="mt-8 inline-flex w-fit items-center gap-2 rounded-full bg-gradient-brand px-6 py-3 font-gothic text-sm font-semibold text-white shadow-lift transition group-hover:brightness-110">
+        <span aria-hidden className="mt-8 inline-flex w-fit items-center gap-2 rounded-full bg-gradient-cta px-6 py-3 font-gothic text-sm font-semibold text-white shadow-lift transition duration-300 group-hover:-translate-y-0.5">
           Leer la guía completa
           <ArrowRightIcon className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
         </span>

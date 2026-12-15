@@ -43,7 +43,7 @@ export default function NewsBrowser({ articles, featuredSlug }: { articles: News
               className={cn(
                 "inline-flex items-center gap-2 rounded-full border px-4 py-2 font-tech text-[0.65rem] font-semibold tracking-[0.14em] uppercase transition-all duration-300",
                 active
-                  ? "border-transparent bg-gradient-brand text-white shadow-soft"
+                  ? "border-transparent bg-gradient-cta text-white shadow-soft"
                   : "glass text-fg-muted hover:border-border-strong hover:text-fg",
               )}
             >
@@ -62,7 +62,7 @@ export default function NewsBrowser({ articles, featuredSlug }: { articles: News
       </p>
 
       {visible.length > 0 ? (
-        <ul className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {visible.map((a) => (
             <li key={a.slug}>
               <NewsCard article={a} />

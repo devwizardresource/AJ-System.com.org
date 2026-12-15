@@ -50,6 +50,17 @@ Además:
 - **Trayectoria** (`src/content/about.ts`): año de fundación, cifras y proyectos. Solo se muestran si se diligencian.
 - **Redes sociales** (`SITE.social` en `src/lib/site.ts`): vacías hasta que existan las cuentas oficiales.
 
+## Lista de verificación antes de publicar
+
+- [ ] Aprobación escrita de misión, visión, objetivos, valores y del texto de "Quiénes somos" (`src/content/about.ts`).
+- [ ] Responsables por área: confirmar nombres y cargos. Marcar `verified: true` en `src/content/team.ts` solo con el consentimiento de cada persona; mientras no se haga, el sitio muestra el cargo sin nombre.
+- [ ] Validar la lista de sectores a los que se dirige la empresa (`SECTORS` en `src/content/about.ts`).
+- [ ] Confirmar que Jurídica y Contabilidad prestan sus servicios a terceros (`gestion-contractual` y `reportes-financieros` en `src/content/services.ts`). Si no es así, se eliminan de la lista y los conteos se ajustan solos.
+- [ ] Confirmar el tiempo de respuesta y el horario (`NEXT_PUBLIC_RESPONSE_TIME`, `NEXT_PUBLIC_BUSINESS_HOURS`, y `CONTACT_RESPONSE_TIME` en el backend).
+- [ ] Revisión de los textos legales por un abogado en Colombia.
+- [ ] Definir `API_URL` para que el formulario guarde las solicitudes. Sin esa variable, el formulario abre el correo del visitante y no registra nada.
+- [ ] Fotos con logos de terceros (`recepcion-entidad-*`, marcadas `thirdParty`): están ocultas. Mostrarlas solo con autorización del cliente.
+
 ## Desarrollo local
 
 ### Frontend

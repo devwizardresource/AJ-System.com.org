@@ -6,7 +6,6 @@ import { BrandRing } from "@/components/brand/Brand";
 import { ArrowRightIcon, CheckIcon } from "@/components/icons/BrandIcons";
 import { AREAS, area as getArea, type AreaId } from "@/content/areas";
 import { photo, photoSrc } from "@/content/media";
-import { SERVICES } from "@/content/services";
 import { cn } from "@/lib/asset";
 import LogoCore from "./LogoCore";
 
@@ -27,18 +26,13 @@ const mod = (i: number) => ((i % N) + N) % N;
 
 const ORBIT_TEXT = "INTEGRACIÓN · SEIS ÁREAS · UNA MISMA VISIÓN · UN SOLO ESTÁNDAR DE EXCELENCIA · ";
 
-/** Areas each one coordinates with, derived from the service portfolio. */
-function partnersOf(id: AreaId): AreaId[] {
-  const set = new Set<AreaId>();
-  for (const s of SERVICES) {
-    if (s.areaId === id) s.supportAreas.forEach((a) => set.add(a));
-    else if (s.supportAreas.includes(id)) set.add(s.areaId);
-  }
-  set.delete(id);
-  return AREAS.map((a) => a.id).filter((a) => set.has(a));
-}
+/** Relations of each area, precomputed on the server from the service portfolio. */
+export type AreaLinks = Record<AreaId, { partners: AreaId[]; leads: { slug: string; title: string }[] }>;
 
-export default function IntegrationDiagram() {
+/** Area colour pulled toward the text colour: keeps ≥3:1 for rings/icons on light and dark surfaces. */
+const strong = (color: string) => `color-mix(in srgb, ${color} 72%, var(--fg))`;
+
+export default function IntegrationDiagram({ links }: { links: AreaLinks }) {
   const uid = `ajs${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const [active, setActive] = useState(0);
   const [hover, setHover] = useState<number | null>(null);
@@ -72,8 +66,7 @@ export default function IntegrationDiagram() {
     onKeyDown: (e: KeyboardEvent<HTMLButtonElement>) => onKeyDown(e, i),
   });
 
-  const leads = SERVICES.filter((s) => s.areaId === a.id);
-  const partners = partnersOf(a.id);
+  const { leads, partners } = links[a.id];
   const ph = photo(a.photo);
 
   return (
@@ -97,11 +90,15 @@ export default function IntegrationDiagram() {
               {...tabProps(i, "m")}
               className={cn(
                 "flex shrink-0 snap-start items-center gap-2 rounded-full border px-4 py-2.5 font-gothic text-sm font-semibold transition-all",
-                i === active ? "border-transparent text-white shadow-soft" : "glass text-fg",
+                i === active ? "border-transparent bg-surface-solid text-fg" : "glass text-fg-muted",
               )}
-              style={i === active ? { background: ar.color } : undefined}
+              style={
+                i === active
+                  ? { boxShadow: `inset 0 0 0 2px ${strong(ar.color)}, 0 8px 22px -10px ${ar.color}` }
+                  : undefined
+              }
             >
-              <ar.Icon className="h-4 w-4" style={i === active ? undefined : { color: ar.color }} />
+              <ar.Icon className="h-4 w-4" style={{ color: strong(ar.color) }} />
               {ar.short}
             </button>
           ))}
@@ -272,7 +269,7 @@ export default function IntegrationDiagram() {
                     lit ? "scale-110 border-transparent" : "border-border group-hover:border-border-strong",
                   )}
                   style={{
-                    color: ar.color,
+                    color: strong(ar.color),
                     boxShadow: lit
                       ? `0 0 0 2px ${ar.color}, 0 0 0 8px ${ar.color}22, 0 16px 40px -10px ${ar.color}`
                       : `0 10px 28px -14px ${ar.color}`,
@@ -289,7 +286,7 @@ export default function IntegrationDiagram() {
                     below ? "top-[calc(100%+0.6rem)]" : "bottom-[calc(100%+0.6rem)] flex-col-reverse",
                   )}
                 >
-                  <span className="font-tech text-[0.55rem] font-semibold tracking-[0.2em] text-fg-subtle">0{i + 1}</span>
+                  <span className="font-tech text-[0.55rem] font-semibold tracking-[0.16em] text-fg-subtle">0{i + 1}</span>
                   <span
                     className={cn(
                       "rounded-full bg-surface px-2 font-gothic text-sm font-semibold transition-colors lg:text-[0.95rem]",
@@ -333,9 +330,11 @@ export default function IntegrationDiagram() {
               style={{ background: `linear-gradient(160deg, ${a.color}55 0%, transparent 50%), linear-gradient(to top, rgba(5,8,22,.85), rgba(5,8,22,.1) 70%)` }}
             />
             <div className="absolute right-5 bottom-4 left-5 flex items-end justify-between gap-4">
-              <span className="font-gothic text-xs text-white/80">{ph.caption}</span>
-              <span className="font-tech text-[0.6rem] font-semibold tracking-[0.2em] text-white/85">
-                ÁREA <span className="text-base">0{active + 1}</span>/0{N}
+              <span className="font-gothic text-xs text-white/85">{ph.caption}</span>
+              <span className="flex shrink-0 items-end gap-1.5 leading-none text-white">
+                <span className="pb-1 font-tech text-[0.6rem] font-semibold tracking-[0.14em] text-white/80">ÁREA</span>
+                <span className="font-num text-4xl font-black">0{active + 1}</span>
+                <span className="pb-1 font-tech text-xs font-semibold text-white/70">/0{N}</span>
               </span>
             </div>
           </div>
@@ -344,7 +343,7 @@ export default function IntegrationDiagram() {
             <div className="flex items-center gap-4">
               <span
                 className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-surface-solid ring-1 ring-border"
-                style={{ color: a.color, boxShadow: `0 12px 30px -12px ${a.color}` }}
+                style={{ color: strong(a.color), boxShadow: `0 12px 30px -12px ${a.color}` }}
               >
                 <a.Icon className="h-7 w-7" />
               </span>
@@ -356,12 +355,12 @@ export default function IntegrationDiagram() {
 
             <p className="mt-5 leading-relaxed text-fg-muted">{a.description}</p>
 
-            <ul className="mt-6 grid gap-2.5 sm:grid-cols-2">
+            <ul className="mt-6 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               {a.capabilities.map((c) => (
                 <li key={c} className="flex items-start gap-2.5 text-sm font-medium text-fg">
                   <span
                     className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full"
-                    style={{ background: `${a.color}1f`, color: a.color }}
+                    style={{ background: `${a.color}1f`, color: strong(a.color) }}
                   >
                     <CheckIcon className="h-3 w-3" strokeWidth={2.4} />
                   </span>
@@ -372,7 +371,7 @@ export default function IntegrationDiagram() {
 
             {partners.length ? (
               <div className="mt-7">
-                <p className="font-tech text-[0.6rem] font-semibold tracking-[0.2em] text-fg-subtle uppercase">Se integra con</p>
+                <p className="font-tech text-[0.6rem] font-semibold tracking-[0.16em] text-fg-subtle uppercase">Se integra con</p>
                 <ul className="mt-3 flex flex-wrap gap-2">
                   {partners.map((pid) => {
                     const p = getArea(pid);
@@ -396,7 +395,7 @@ export default function IntegrationDiagram() {
 
             {leads.length ? (
               <div className="mt-7 border-t border-border pt-5">
-                <p className="font-tech text-[0.6rem] font-semibold tracking-[0.2em] text-fg-subtle uppercase">Lidera los servicios</p>
+                <p className="font-tech text-[0.6rem] font-semibold tracking-[0.16em] text-fg-subtle uppercase">Lidera los servicios</p>
                 <ul className="mt-2">
                   {leads.map((s) => (
                     <li key={s.slug}>

@@ -4,12 +4,16 @@ import re
 import unicodedata
 from typing import Annotated
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, EmailStr, Field, field_validator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, EmailStr, Field, StrictBool, field_validator
 
 _CONTROL_CHARS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f​-‏  ﻿]")
 _WHITESPACE = re.compile(r"\s+")
 _PHONE_ALLOWED = re.compile(r"^\+?\d[\d ]*\d$")
 _PHONE_SEPARATORS = re.compile(r"[-().]")
+
+#: Upper bound for `elapsed_ms`. Larger values (a tab left open for days) are
+#: clamped instead of rejected: the value is only a bot heuristic.
+ELAPSED_MS_MAX = 86_400_000
 
 
 def _single_line(value: object) -> object:
@@ -47,14 +51,25 @@ class ContactIn(BaseModel):
     phone: SingleLine = Field(min_length=7, max_length=20)
     service: SingleLine = Field(min_length=2, max_length=160)
     message: MultiLine = Field(min_length=10, max_length=4000)
-    consent: bool
+    # Strict booleans: the record must show an explicit JSON `true` (Ley 1581),
+    # never a coerced "true" / "yes" / 1.
+    consent: StrictBool
+    # Optional, separate authorisation to receive commercial information.
+    marketing_opt_in: StrictBool = False
     # Anti-bot fields -----------------------------------------------------------
     # `website` is a honeypot: humans never see it, so it must stay empty.
     website: SingleLine = Field(default="", max_length=500)
     # Milliseconds between the form being rendered and submitted (time-trap).
-    elapsed_ms: int = Field(ge=0, le=86_400_000)
+    elapsed_ms: int = Field(ge=0, strict=True)
     # Optional: page the form was sent from (for attribution).
     page: SingleLine = Field(default="", max_length=300)
+
+    @field_validator("elapsed_ms", mode="before")
+    @classmethod
+    def _clamp_elapsed(cls, value: object) -> object:
+        if isinstance(value, int) and not isinstance(value, bool) and value > ELAPSED_MS_MAX:
+            return ELAPSED_MS_MAX
+        return value
 
     @field_validator("email", mode="before")
     @classmethod
@@ -98,6 +113,8 @@ class ContactRecord(BaseModel):
     service: str
     message: str
     consent: bool
+    consent_at: str = ""
+    marketing_opt_in: bool = False
     elapsed_ms: int
     page: str
     ip_hash: str

@@ -28,7 +28,9 @@ uvicorn main:app --reload --port 8000
 Then build the website with `NEXT_PUBLIC_API_URL=https://api.your-domain` (no
 trailing slash) so the form posts to `${NEXT_PUBLIC_API_URL}/contact`. Add
 the website origin to `CORS_ORIGINS`. Without `NEXT_PUBLIC_API_URL` the
-static site falls back to opening the visitor's e-mail client (`mailto:`).
+static site falls back to opening the visitor's e-mail client (`mailto:`):
+nothing is stored and no reference number is issued (the GitHub Pages
+workflow prints a warning when `API_URL` is not set).
 
 ## Endpoints
 
@@ -37,7 +39,7 @@ static site falls back to opening the visitor's e-mail client (`mailto:`).
 | GET    | `/health`              | Liveness check → `{"status":"ok"}`                            |
 | POST   | `/contact`             | Contact request (JSON, see below) → `{ok, id, message}`        |
 | GET    | `/contact/submissions` | Latest N requests (`?limit=1..500`, default 50). Header `X-API-Key` |
-| GET    | `/docs`                | OpenAPI UI (disable with `ENABLE_DOCS=false`)                 |
+| GET    | `/docs`                | OpenAPI UI — off by default, enable locally with `ENABLE_DOCS=true` |
 
 ### `POST /contact`
 
@@ -51,6 +53,7 @@ static site falls back to opening the visitor's e-mail client (`mailto:`).
   "service": "Venta y suministro de equipos tecnológicos",
   "message": "Descripción de la necesidad (10–4000 caracteres)",
   "consent": true,
+  "marketing_opt_in": false,
   "website": "",
   "elapsed_ms": 15342,
   "page": "/contacto/"
@@ -66,9 +69,10 @@ static site falls back to opening the visitor's e-mail client (`mailto:`).
 | `phone`      | required, digits / `+` / spaces (`-().` tolerated), 7–15 digits, ≤20 chars |
 | `service`    | required, 2–160                                                          |
 | `message`    | required, 10–4000, line breaks kept                                      |
-| `consent`    | must be `true` (authorisation under Ley 1581 de 2012)                    |
+| `consent`    | must be JSON `true` (authorisation under Ley 1581 de 2012); strings/numbers are rejected |
+| `marketing_opt_in` | optional JSON boolean, default `false`: separate authorisation to receive commercial information |
 | `website`    | honeypot — must be empty                                                 |
-| `elapsed_ms` | integer ≥ 0, ms between form render and submit                           |
+| `elapsed_ms` | JSON integer ≥ 0, ms between form render and submit (values above 24 h are clamped, not rejected) |
 | `page`       | optional, ≤300                                                           |
 
 Responses:
@@ -77,6 +81,9 @@ Responses:
 - `422 {"ok": false, "message": "...", "errors": [{"field", "label", "message"}]}` — Spanish messages per field.
 - `429` with `Retry-After` header — rate limit exceeded.
 - `413` — body larger than `MAX_BODY_BYTES`.
+- `503 {"ok": false, "message": "..."}` — the request could not be stored (disk/DB error). It is
+  answered from inside the app, so the browser still gets CORS headers and the form can offer
+  the e-mail / WhatsApp fallback.
 
 #### Silent bot rejection (by design)
 
@@ -89,12 +96,14 @@ the bot which check it failed. These events are only logged (with the IP hash).
 
 - SQLite table `contact_submissions` at `CONTACT_DB_PATH` (default
   `./data/contact.db`, WAL mode): id (reference), created_at (UTC ISO-8601),
-  all form fields, consent + consent_at, elapsed_ms, page, `ip_hash`
+  all form fields, consent + consent_at, marketing_opt_in, elapsed_ms, page, `ip_hash`
   (sha256 of `IP_HASH_SALT:ip` — the raw IP is never stored), user_agent,
   origin, status (`nuevo`).
 - Audit log at `CONTACT_LOG_PATH` (JSON Lines, one line per stored request).
 - Writes are serialised with a lock (thread-safe); SQLite's busy timeout
   covers several worker processes.
+- New columns are added automatically to an existing database on start-up.
+- The data directory is created `0700` and both files `0600` (owner only).
 - `./data/` is git-ignored. Back it up and restrict access: it contains
   personal data subject to Ley 1581 de 2012.
 
@@ -110,8 +119,16 @@ curl -H "X-API-Key: $ADMIN_API_KEY" "http://localhost:8000/contact/submissions?l
 - The rate limiter is in memory and per process (default 5 requests / 10 min
   per IP). With several workers or instances, prefer also limiting at the
   reverse proxy.
-- Behind a reverse proxy set `TRUST_PROXY_HEADERS=true` so the real client IP
-  (X-Forwarded-For) is used; never enable it when the API is exposed directly.
+- Behind reverse proxies set `TRUSTED_PROXY_HOPS` to the number of proxies that
+  append to `X-Forwarded-For` (usually `1`). The client IP is read from the
+  right end of the header, so values a client injects on the left cannot
+  bypass the limit. Keep it `0` when the API is exposed directly.
+  (`TRUST_PROXY_HEADERS=true` is still accepted and means one hop.)
+- IPv6 clients are rate-limited per /64 prefix. The limiter's memory is
+  bounded (least recently seen clients are evicted first).
+- Admin endpoint: `ADMIN_API_KEY` must be at least 32 characters (shorter keys
+  keep it disabled) and failed attempts are throttled
+  (`ADMIN_RATE_LIMIT_MAX` per `ADMIN_RATE_LIMIT_WINDOW_SECONDS`, then 429).
 
 ## E-mail notification
 

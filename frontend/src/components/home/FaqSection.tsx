@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { FAQ } from "@/content/faq";
 import { SITE, whatsappHref } from "@/lib/site";
+import { jsonLdString } from "@/lib/jsonld";
 import { ArrowRightIcon, ClockIcon, MailIcon, WhatsAppIcon } from "@/components/icons/BrandIcons";
 import { Container, Section, SectionHeading } from "@/components/ui/primitives";
 import Reveal from "@/components/ui/Reveal";
@@ -22,7 +23,7 @@ export default function FaqSection() {
   return (
     <Section id="preguntas-frecuentes" aria-labelledby="faq-title">
       <Container>
-        <div className="grid gap-12 lg:grid-cols-12 lg:gap-16">
+        <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16">
           <div className="lg:col-span-5">
             <div className="lg:sticky lg:top-28">
               <Reveal>
@@ -91,7 +92,7 @@ export default function FaqSection() {
                       <span className="flex-1 font-display text-base leading-snug font-semibold text-fg sm:text-lg">{f.q}</span>
                       <span
                         aria-hidden
-                        className="relative mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full border border-border bg-surface-solid text-fg-muted transition-all duration-300 group-open:rotate-45 group-open:border-transparent group-open:bg-gradient-brand group-open:text-white"
+                        className="relative mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full border border-border bg-surface-solid text-fg-muted transition-all duration-300 group-open:rotate-45 group-open:border-transparent group-open:bg-gradient-cta group-open:text-white"
                       >
                         <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round">
                           <path d="M12 5v14M5 12h14" />
@@ -110,7 +111,7 @@ export default function FaqSection() {
       </Container>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
+        dangerouslySetInnerHTML={{ __html: jsonLdString(jsonLd) }}
       />
     </Section>
   );

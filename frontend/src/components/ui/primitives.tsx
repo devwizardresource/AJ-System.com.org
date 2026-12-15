@@ -33,7 +33,8 @@ export function Section({
       id={id}
       className={cn(
         "relative py-20 md:py-28",
-        tone === "soft" && "bg-bg-soft/80 backdrop-blur-sm",
+        // no backdrop-blur: the ambient backdrop is already pre-blurred (a full-width blur is costly while scrolling)
+        tone === "soft" && "bg-bg-soft/85",
         tone === "contrast" && "dark bg-[#050816] text-fg",
         className,
       )}
@@ -47,11 +48,26 @@ export function Section({
 /* ------------------------------------------------------------------ */
 /* Typography                                                          */
 /* ------------------------------------------------------------------ */
-export function Kicker({ children, className }: { children: ReactNode; className?: string }) {
+/**
+ * Eyebrow label in the tech font with a decorative gradient rule.
+ * `center` → rules on both sides (for centred headings), so a label that wraps
+ * on mobile stays balanced instead of leaving a detached line on the left.
+ */
+export function Kicker({
+  children,
+  center = false,
+  className,
+}: {
+  children: ReactNode;
+  center?: boolean;
+  className?: string;
+}) {
+  const rule = <span aria-hidden className="h-px w-5 shrink-0 bg-gradient-brand sm:w-6" />;
   return (
-    <p className={cn("kicker inline-flex items-center gap-2", className)}>
-      <span aria-hidden className="h-px w-6 bg-gradient-brand" />
-      {children}
+    <p className={cn("kicker inline-flex max-w-full items-center gap-2", center && "justify-center text-center", className)}>
+      {rule}
+      <span className="min-w-0">{children}</span>
+      {center ? rule : null}
     </p>
   );
 }
@@ -73,7 +89,7 @@ export function SectionHeading({
 }) {
   return (
     <div className={cn("max-w-3xl", align === "center" && "mx-auto text-center", className)}>
-      {kicker ? <Kicker className={align === "center" ? "justify-center" : undefined}>{kicker}</Kicker> : null}
+      {kicker ? <Kicker center={align === "center"}>{kicker}</Kicker> : null}
       <As
         className={cn(
           "mt-4 font-display font-bold tracking-tight text-fg",
@@ -95,7 +111,8 @@ const btnBase =
   "group inline-flex items-center justify-center gap-2 rounded-full font-gothic font-semibold transition-all duration-300 focus-visible:outline-2 disabled:pointer-events-none disabled:opacity-60";
 const btnSize = { md: "h-11 px-6 text-sm", lg: "h-13 px-7 text-base" } as const;
 const btnVariant: Record<BtnVariant, string> = {
-  primary: "bg-gradient-brand text-white shadow-lift hover:brightness-110 hover:-translate-y-0.5",
+  // bg-gradient-cta: every stop ≥ 5.6:1 against white text (bg-gradient-brand is decorative only)
+  primary: "bg-gradient-cta text-white shadow-lift hover:-translate-y-0.5 hover:glow-brand",
   secondary: "glass text-fg hover:border-border-strong hover:-translate-y-0.5",
   ghost: "text-fg hover:text-accent",
   light: "bg-white text-[#0b1230] hover:bg-white/90 hover:-translate-y-0.5",

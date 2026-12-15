@@ -17,7 +17,7 @@ export const SITE = {
   nit: env("NEXT_PUBLIC_NIT", ""), // PENDIENTE: NIT (se muestra solo si se configura)
   tagline: "Soluciones integrales en tecnología, gestión y operaciones empresariales.",
   description:
-    "AJ System es una empresa de servicios tecnológicos, venta de equipos y software para empresas y entidades. Seis áreas especializadas integradas: gerencia, ingeniería, logística, soporte técnico, jurídica y contabilidad.",
+    "Servicios tecnológicos, venta de equipos y software para empresas y entidades en Colombia, con un equipo integrado de gerencia, ingeniería, logística, soporte, jurídica y contabilidad.",
   url: env("NEXT_PUBLIC_SITE_URL", "https://ajsystem.com"), // PENDIENTE: dominio definitivo
   locale: "es_CO",
   country: "Colombia",
@@ -28,9 +28,15 @@ export const SITE = {
   /** WhatsApp number in international format, digits only (e.g. 573001234567) */
   whatsapp: env("NEXT_PUBLIC_WHATSAPP_NUMBER", "573000000000"), // PENDIENTE: WhatsApp empresarial
   whatsappMessage:
-    "Hola AJ System, quisiera recibir información sobre sus servicios.",
-  responseTime: "24 horas hábiles", // tiempo estimado de respuesta comercial
-  businessHours: "Lunes a viernes, 8:00 a. m. – 6:00 p. m.",
+    "Hola, AJ System. Quisiera recibir información sobre sus servicios.",
+  /**
+   * Estimated commercial response time. Present it as an estimate
+   * ("Respuesta estimada: …"), never as a guarantee. If changed, keep it in sync
+   * with CONTACT_RESPONSE_TIME in backend/python (.env).
+   */
+  responseTime: env("NEXT_PUBLIC_RESPONSE_TIME", "24 horas hábiles"), // PENDIENTE: confirmar con la empresa
+  /** Starts with a capital letter; use .toLowerCase() mid-sentence and don't append "." (it already ends in "m."). */
+  businessHours: env("NEXT_PUBLIC_BUSINESS_HOURS", "Lunes a viernes, 8:00 a. m. – 6:00 p. m."), // PENDIENTE: confirmar con la empresa
   apiUrl: env("NEXT_PUBLIC_API_URL", ""),
   /** Social networks are not available yet. Add {label, href} entries when the official accounts exist. */
   social: [] as { label: string; href: string }[],
@@ -48,7 +54,8 @@ export const NAV = [
   { label: "Inicio", href: "/" },
   { label: "Nosotros", href: "/nosotros/" },
   { label: "Servicios", href: "/servicios/" },
-  { label: "Proyectos", href: "/#proyectos" },
+  // "Nuestro trabajo" (not "Proyectos"): the section shows real field operations, not case studies.
+  { label: "Nuestro trabajo", href: "/#proyectos" },
   { label: "Novedades", href: "/novedades/" },
   { label: "Contacto", href: "/contacto/" },
 ] as const;

@@ -10,7 +10,7 @@ export default function AboutCta() {
     <Section className="pt-8 md:pt-12">
       <Container>
         <Reveal>
-          <div className="relative isolate overflow-hidden rounded-[2rem] px-6 py-14 text-white shadow-lift sm:px-12 md:py-20">
+          <div className="relative isolate overflow-hidden rounded-[2rem] px-6 py-12 text-white shadow-lift sm:px-12 md:py-20">
             <div
               aria-hidden
               className="absolute inset-0 -z-10 bg-cover bg-center"
@@ -31,7 +31,7 @@ export default function AboutCta() {
                 Cuéntanos qué necesita tu empresa
               </h2>
               <p className="mt-5 font-gothic text-lg leading-relaxed text-white/85">
-                Equipos, servicios o software: un solo equipo de seis áreas se encarga de tu proyecto de principio a fin.
+                Equipos, servicios o software: nos encargamos de tu proyecto de principio a fin.
                 Te respondemos en un plazo estimado de {SITE.responseTime}.
               </p>
               <div className="mt-8 flex flex-wrap gap-3">

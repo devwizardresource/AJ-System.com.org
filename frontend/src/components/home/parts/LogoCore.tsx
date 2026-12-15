@@ -26,7 +26,7 @@ export default function LogoCore({
         {/* inner highlight */}
         <span aria-hidden className="absolute inset-[6%] rounded-full border border-white/10" />
         <span aria-hidden className="absolute inset-0 rounded-full bg-[radial-gradient(60%_40%_at_50%_0%,rgba(95,224,255,0.18),transparent_70%)]" />
-        <BrandLogo size={320} priority={priority} className="relative h-auto w-[74%]" />
+        <BrandLogo size={320} priority={priority} sizes="(min-width: 1024px) 384px, 70vw" className="relative h-auto w-[74%]" />
       </span>
     </span>
   );

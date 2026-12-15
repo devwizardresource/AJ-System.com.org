@@ -21,7 +21,7 @@ export const FAQ: FaqItem[] = [
   },
   {
     q: "¿Realizan la entrega e instalación de los equipos?",
-    a: "Sí. Coordinamos la logística completa: recepción, alistamiento, transporte y entrega, ya sea por lotes o puesto a puesto. Cuando el proyecto lo incluye, nuestro equipo de soporte técnico instala y deja configurados los equipos en tus instalaciones.",
+    a: "Sí. Coordinamos la logística completa: recepción, alistamiento, transporte y entrega, ya sea por lotes o puesto a puesto. Cuando el proyecto lo incluye, también los instalamos y los dejamos configurados en tus sedes.",
   },
   {
     q: "¿Cómo funciona la garantía de los equipos?",
@@ -29,11 +29,11 @@ export const FAQ: FaqItem[] = [
   },
   {
     q: "¿Ofrecen soporte técnico después de la entrega?",
-    a: "Sí. Nuestra área de soporte técnico atiende incidencias, mantenimiento y requerimientos posteriores a la entrega. El alcance (horarios, modalidad y niveles de atención) se define en la propuesta según las necesidades de tu empresa.",
+    a: "Sí. Atendemos incidencias, mantenimiento y requerimientos posteriores a la entrega. El alcance (horarios, modalidad y niveles de atención) se define en la propuesta según las necesidades de tu empresa.",
   },
   {
     q: "¿También trabajan con software y licencias?",
-    a: "Sí. Suministramos software y licenciamiento, y nuestra área de ingeniería apoya la implementación, configuración e integración de plataformas con tu infraestructura actual.",
+    a: "Sí. Suministramos software y licenciamiento, y apoyamos la implementación, configuración e integración de plataformas con tu infraestructura actual.",
   },
   {
     q: "¿En qué ciudades tienen cobertura?",
@@ -41,10 +41,10 @@ export const FAQ: FaqItem[] = [
   },
   {
     q: "¿Cuánto tardan en responder una solicitud?",
-    a: `Respondemos las solicitudes comerciales en un tiempo estimado de ${SITE.responseTime}. Nuestro horario de atención es ${SITE.businessHours}. Los tiempos de entrega de cada proyecto se acuerdan en la propuesta.`,
+    a: `Respondemos las solicitudes comerciales en un tiempo estimado de ${SITE.responseTime} (horario de atención: ${SITE.businessHours.toLowerCase()}). Los tiempos de entrega de cada proyecto se acuerdan en la propuesta.`,
   },
   {
     q: "¿Cómo manejan la facturación y la información de mi empresa?",
-    a: "Nuestra área de contabilidad gestiona la facturación y los soportes requeridos por tu organización, y el área jurídica acompaña la contratación. Los datos que nos compartes se tratan conforme a nuestra política de tratamiento de datos personales (Ley 1581 de 2012).",
+    a: "Gestionamos la facturación y los soportes que requiera tu organización, y acompañamos la contratación con respaldo jurídico. Los datos que nos compartes se tratan conforme a nuestra política de tratamiento de datos personales (Ley 1581 de 2012).",
   },
 ];

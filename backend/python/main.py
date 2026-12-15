@@ -7,7 +7,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from core.config import Settings, get_settings
+from core.config import ADMIN_KEY_MIN_LENGTH, Settings, get_settings
 from middleware.body_limit import BodySizeLimitMiddleware
 from routes.contact import router as contact_router
 from services.rate_limit import RateLimiter
@@ -25,6 +25,7 @@ _FIELD_LABELS = {
     "service": "Servicio de interés",
     "message": "Descripción de la necesidad",
     "consent": "Autorización de tratamiento de datos",
+    "marketing_opt_in": "Autorización de información comercial",
     "elapsed_ms": "Formulario",
 }
 
@@ -41,6 +42,8 @@ def _error_message(err: dict) -> str:
         return f"Debe tener máximo {ctx.get('max_length')} caracteres."
     if field == "email":
         return "Ingresa un correo electrónico válido."
+    if field == "consent":
+        return "Debes autorizar el tratamiento de tus datos personales para continuar."
     if kind == "value_error":
         return str(err.get("msg", "")).removeprefix("Value error, ") or "Valor inválido."
     if kind == "json_invalid":
@@ -62,9 +65,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.store = ContactStore(settings.contact_db_path, settings.contact_log_path)
     app.state.limiter = RateLimiter(settings.rate_limit_max, settings.rate_limit_window_seconds)
+    app.state.admin_limiter = RateLimiter(settings.admin_rate_limit_max, settings.admin_rate_limit_window_seconds)
 
     if settings.ephemeral_salt:
         logger.warning("IP_HASH_SALT is not set: using a random per-process salt.")
+    if settings.admin_key_too_short:
+        logger.warning(
+            "ADMIN_API_KEY is shorter than %s characters: the admin endpoint stays disabled.",
+            ADMIN_KEY_MIN_LENGTH,
+        )
     if not settings.smtp_enabled:
         logger.info("SMTP notifications disabled (SMTP_HOST / NOTIFY_TO not configured).")
 

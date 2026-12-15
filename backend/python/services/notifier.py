@@ -43,6 +43,7 @@ def build_message(settings: Settings, record: dict[str, Any]) -> EmailMessage:
         record["message"],
         "",
         "Autorización de tratamiento de datos (Ley 1581 de 2012): Sí",
+        "Acepta recibir información comercial: " + ("Sí" if record.get("marketing_opt_in") else "No"),
         "",
         "Responde directamente a este correo para contactar al solicitante.",
     ]

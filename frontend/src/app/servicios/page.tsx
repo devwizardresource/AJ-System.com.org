@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AREAS, PILLARS } from "@/content/areas";
-import { photo, photoSrc } from "@/content/media";
+import { PILLARS } from "@/content/areas";
+import { photo } from "@/content/media";
 import { SERVICES, servicesByPillar } from "@/content/services";
 import PageHero from "@/components/ui/PageHero";
 import Reveal from "@/components/ui/Reveal";
 import { ButtonLink, Container, IconTile, Kicker, Section, SectionHeading } from "@/components/ui/primitives";
+import { ArrowRightIcon } from "@/components/icons/BrandIcons";
 import ServiceCard from "@/components/services/ServiceCard";
-import ServiceAreaMatrix from "@/components/services/ServiceAreaMatrix";
 import QuoteCta from "@/components/services/QuoteCta";
 import JsonLd, { absoluteUrl } from "@/components/services/JsonLd";
 import {
@@ -16,20 +16,31 @@ import {
   DocumentIcon,
   LayersIcon,
   NetworkIcon,
+  PhotoIcon,
   QuoteRequestIcon,
   RouteIcon,
   StarIcon,
   TargetIcon,
 } from "@/components/services/ServiceIcons";
-import { SITE } from "@/lib/site";
+import { cn } from "@/lib/asset";
+import { ogPhoto, pageMeta } from "@/lib/seo";
 
+/** Spanish number words (counts are derived from content, never hard-coded). */
+const WORDS = ["cero", "un", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez", "once", "doce"];
+const word = (n: number) => WORDS[n] ?? String(n);
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const pad = (n: number) => String(n).padStart(2, "0");
+
+const HERO_PHOTO = "estibas-oficina";
 const TITLE = "Servicios tecnológicos, venta de equipos y software para empresas";
-const DESCRIPTION =
-  "Portafolio de servicios de AJ System: suministro de equipos, alistamiento y despliegue de puestos, soporte técnico, software, integración de plataformas, control de flotas, gestión contractual, contable y tableros ejecutivos.";
+const DESCRIPTION = `Portafolio de ${SERVICES.length} servicios de AJ System en ${PILLARS.length} líneas: venta de equipos, servicios tecnológicos y software. Suministro, alistamiento, soporte, desarrollo e integración para empresas en Colombia.`;
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
+  path: "/servicios/",
   title: TITLE,
   description: DESCRIPTION,
+  image: ogPhoto(photo(HERO_PHOTO)),
+  imageAlt: photo(HERO_PHOTO).alt,
   keywords: [
     "servicios tecnológicos para empresas",
     "venta de equipos de cómputo",
@@ -39,19 +50,9 @@ export const metadata: Metadata = {
     "alistamiento de equipos",
     "AJ System",
   ],
-  alternates: { canonical: "/servicios/" },
-  openGraph: {
-    type: "website",
-    locale: SITE.locale,
-    siteName: SITE.name,
-    url: "/servicios/",
-    title: `${TITLE} | ${SITE.name}`,
-    description: DESCRIPTION,
-    images: [{ url: photoSrc("alistamiento-puestos"), width: 1600, height: 1200, alt: photo("alistamiento-puestos").alt }],
-  },
-};
+});
 
-/** What every service sheet documents (mirrors the detail page sections). */
+/** What every service page documents (mirrors the detail page sections). */
 const SHEET = [
   { label: "Necesidad que resuelve", Icon: TargetIcon },
   { label: "Descripción detallada", Icon: DocumentIcon },
@@ -59,9 +60,29 @@ const SHEET = [
   { label: "Metodología de trabajo", Icon: RouteIcon },
   { label: "Beneficios", Icon: StarIcon },
   { label: "Entregables", Icon: DeliverableIcon },
-  { label: "Sectores", Icon: BuildingIcon },
+  { label: "A quién va dirigido", Icon: BuildingIcon },
   { label: "Áreas que intervienen", Icon: NetworkIcon },
+  { label: "Fotos y videos reales", Icon: PhotoIcon },
   { label: "Cotización", Icon: QuoteRequestIcon },
+];
+
+/** "One team" promises — process facts only, no invented figures. */
+const ONE_TEAM = [
+  {
+    title: "Un solo interlocutor",
+    description: "Una persona coordina tu servicio de la propuesta al cierre y responde por el resultado.",
+    Icon: TargetIcon,
+  },
+  {
+    title: "Todo el ciclo, sin intermediarios",
+    description: "Equipos, instalación, soporte, software y el respaldo contractual y contable, en el mismo equipo.",
+    Icon: LayersIcon,
+  },
+  {
+    title: "Cada entrega documentada",
+    description: "Actas, seriales y soportes listos para tu inventario de activos y tu contabilidad.",
+    Icon: DeliverableIcon,
+  },
 ];
 
 /** How an engagement starts — generic process, no invented figures. */
@@ -72,7 +93,7 @@ const STEPS = [
   },
   {
     title: "Diagnóstico",
-    description: "El área líder revisa contigo el contexto, los volúmenes y las restricciones para dimensionar el trabajo.",
+    description: "Revisamos contigo el contexto, los volúmenes y las restricciones para dimensionar el trabajo.",
   },
   {
     title: "Propuesta",
@@ -83,6 +104,24 @@ const STEPS = [
     description: "Ejecutamos con un interlocutor único, documentamos cada entrega y cerramos con actas y soportes.",
   },
 ];
+
+/**
+ * Balanced grid per business line (md: 2 cols, lg: 6-col track):
+ * 1 card → one wide horizontal card; 3n → thirds; 3n+2 → last two in halves;
+ * 3n+1 → last one full width. An odd last card becomes horizontal at md.
+ */
+function cardLayout(n: number, i: number): { li: string; wide: "always" | "md" | false } {
+  if (n === 1) return { li: "md:col-span-2 lg:col-span-6", wide: "always" };
+  const rem = n % 3;
+  const inTail = i >= n - rem;
+  const isLast = i === n - 1;
+  const oddLastMd = n % 2 === 1 && isLast;
+  if (rem === 1 && inTail) return { li: "md:col-span-2 lg:col-span-6", wide: "always" };
+  return {
+    li: cn(rem === 2 && inTail ? "lg:col-span-3" : "lg:col-span-2", oddLastMd && "md:col-span-2"),
+    wide: oddLastMd ? "md" : false,
+  };
+}
 
 export default function ServiciosPage() {
   const breadcrumbLd = {
@@ -97,6 +136,7 @@ export default function ServiciosPage() {
     "@context": "https://schema.org",
     "@type": "ItemList",
     name: "Portafolio de servicios de AJ System",
+    numberOfItems: SERVICES.length,
     itemListElement: SERVICES.map((s, i) => ({
       "@type": "ListItem",
       position: i + 1,
@@ -108,15 +148,15 @@ export default function ServiciosPage() {
   return (
     <>
       <PageHero
-        photo="alistamiento-puestos"
+        photo={HERO_PHOTO}
         kicker="Portafolio de servicios"
         crumbs={[{ label: "Servicios" }]}
         title={
           <>
-            Tecnología, equipos y gestión empresarial <span className="text-gradient">con un solo aliado</span>
+            Tecnología, equipos y software <span className="text-gradient">con un solo aliado</span>
           </>
         }
-        lead="Suministramos, instalamos, soportamos e integramos la tecnología de tu empresa, y la respaldamos con gestión jurídica, contable y gerencial. Cada servicio lo lidera un área especializada y lo apoyan las demás."
+        lead="Suministramos, instalamos, soportamos e integramos la tecnología de tu empresa. Un solo equipo responde por todo el ciclo, desde la cotización hasta el acta de cierre."
       >
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           <ButtonLink href="/contacto/" size="lg" arrow>
@@ -127,20 +167,26 @@ export default function ServiciosPage() {
           </ButtonLink>
         </div>
         <ul className="mt-8 flex flex-wrap gap-2" aria-label="Líneas de negocio">
-          {PILLARS.map((p) => (
-            <li key={p.id}>
-              <a
-                href={`#linea-${p.id}`}
-                className="glass inline-flex items-center gap-2 rounded-full px-3.5 py-2 font-gothic text-sm font-semibold text-fg transition-colors hover:border-border-strong hover:text-accent"
-              >
-                <p.Icon gradient className="h-4 w-4" />
-                {p.name}
-                <span className="font-tech text-[0.6rem] text-fg-subtle">
-                  {String(servicesByPillar(p.id).length).padStart(2, "0")}
-                </span>
-              </a>
-            </li>
-          ))}
+          {PILLARS.map((p) => {
+            const count = servicesByPillar(p.id).length;
+            return (
+              <li key={p.id}>
+                <a
+                  href={`#linea-${p.id}`}
+                  className="glass inline-flex items-center gap-2 rounded-full px-3.5 py-2 font-gothic text-sm font-semibold text-fg transition-colors hover:border-border-strong hover:text-accent"
+                >
+                  <p.Icon gradient className="h-4 w-4" />
+                  {p.name}
+                  <span className="font-tech text-[0.62rem] text-fg-subtle">
+                    <span aria-hidden>{pad(count)}</span>
+                    <span className="sr-only">
+                      ({count} {count === 1 ? "servicio" : "servicios"})
+                    </span>
+                  </span>
+                </a>
+              </li>
+            );
+          })}
         </ul>
       </PageHero>
 
@@ -150,13 +196,13 @@ export default function ServiciosPage() {
           <div className="grid grid-cols-[minmax(0,1fr)] items-end gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
             <SectionHeading
               kicker="Cómo está organizado"
-              title="Nueve servicios, tres líneas de negocio, seis áreas integradas"
-              lead="Agrupamos el portafolio en venta de equipos, servicios tecnológicos y software. Cada ficha explica con detalle qué problema resuelve el servicio, cómo lo ejecutamos y qué recibes al final."
+              title={`${capital(word(SERVICES.length))} servicios, ${word(PILLARS.length)} líneas de negocio y un solo equipo`}
+              lead="Agrupamos el portafolio en venta de equipos, servicios tecnológicos y software. Cada servicio tiene su propia página, con el problema que resuelve, cómo lo ejecutamos y qué recibes al final."
             />
             <p className="max-w-xl text-base leading-relaxed text-fg-muted">
-              Trabajamos con empresas privadas, entidades públicas e instituciones que necesitan un proveedor capaz de
-              responder por todo el ciclo: desde la cotización y la entrega de equipos hasta el soporte, la integración de
-              sistemas y la documentación contractual y contable.
+              Nuestros servicios están dirigidos a empresas privadas, entidades públicas e instituciones que buscan un
+              proveedor capaz de responder por todo el ciclo: desde la cotización y la entrega de equipos hasta el
+              soporte, la integración de sistemas y la documentación de cada entrega.
             </p>
           </div>
 
@@ -164,14 +210,15 @@ export default function ServiciosPage() {
             <div className="glass border-gradient rounded-3xl p-6 shadow-soft md:p-8">
               <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
                 <div>
-                  <Kicker>Qué incluye cada ficha</Kicker>
+                  <Kicker>Qué incluye cada página</Kicker>
                   <h2 className="mt-3 font-display text-2xl font-bold text-fg">Cada servicio, documentado de principio a fin</h2>
                 </div>
                 <p className="max-w-md text-sm text-fg-muted">
-                  En la página de cada servicio encuentras estas nueve secciones para evaluarlo antes de pedir tu cotización.
+                  En la página de cada servicio encuentras estas {word(SHEET.length)} secciones para evaluarlo antes de
+                  pedir tu cotización.
                 </p>
               </div>
-              <ol className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-9">
+              <ol className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-5">
                 {SHEET.map(({ label, Icon }, i) => (
                   <li
                     key={label}
@@ -179,7 +226,9 @@ export default function ServiciosPage() {
                   >
                     <span className="flex items-center justify-between">
                       <Icon gradient className="h-6 w-6" />
-                      <span className="font-tech text-[0.62rem] font-semibold text-fg-subtle">{String(i + 1).padStart(2, "0")}</span>
+                      <span aria-hidden className="font-tech text-[0.62rem] font-semibold text-fg-subtle">
+                        {pad(i + 1)}
+                      </span>
                     </span>
                     <span className="font-gothic text-sm leading-snug font-semibold text-fg">{label}</span>
                   </li>
@@ -194,29 +243,24 @@ export default function ServiciosPage() {
       <div id="lineas" className="scroll-mt-20">
         {PILLARS.map((p, pi) => {
           const list = servicesByPillar(p.id);
-          const ph = photo(p.photo);
+          if (!list.length) return null;
           return (
             <Section
               key={p.id}
               id={`linea-${p.id}`}
               tone={pi % 2 === 0 ? "soft" : "plain"}
               aria-labelledby={`linea-${p.id}-titulo`}
-              className="overflow-hidden"
+              className="scroll-mt-14 overflow-hidden"
             >
               <div aria-hidden className="absolute inset-0 -z-10 bg-dots-tech opacity-40 mask-fade-b" />
               <Container>
-                <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-10 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-                  <div>
+                <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+                  <div className="max-w-2xl">
                     <div className="flex items-center gap-4">
                       <IconTile size="lg">
                         <p.Icon gradient className="h-8 w-8" />
                       </IconTile>
-                      <div>
-                        <p className="kicker">Línea {String(pi + 1).padStart(2, "0")}</p>
-                        <p className="mt-1 font-tech text-xs text-fg-subtle">
-                          {list.length} {list.length === 1 ? "servicio" : "servicios"}
-                        </p>
-                      </div>
+                      <p className="kicker">Línea {pad(pi + 1)}</p>
                     </div>
                     <h2
                       id={`linea-${p.id}-titulo`}
@@ -224,41 +268,30 @@ export default function ServiciosPage() {
                     >
                       {p.name}
                     </h2>
-                    <p className="mt-4 max-w-2xl font-gothic text-lg leading-relaxed text-fg-muted">{p.description}</p>
+                    <p className="mt-4 font-gothic text-lg leading-relaxed text-fg-muted">{p.description}</p>
                   </div>
-                  <figure className="relative hidden overflow-hidden rounded-3xl shadow-lift sm:block">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={photoSrc(p.photo, "sm")}
-                      alt={ph.alt}
-                      width={ph.w}
-                      height={ph.h}
-                      loading="lazy"
-                      decoding="async"
-                      className="aspect-[16/9] w-full object-cover"
-                    />
-                    <div
-                      aria-hidden
-                      className="absolute inset-0 mix-blend-multiply"
-                      style={{
-                        background:
-                          "linear-gradient(120deg, color-mix(in srgb, var(--brand-cyan) 30%, transparent), color-mix(in srgb, var(--brand-magenta) 35%, transparent))",
-                      }}
-                    />
-                    <figcaption className="absolute bottom-3 left-3 rounded-full bg-black/45 px-3 py-1 font-tech text-[0.58rem] tracking-[0.14em] text-white uppercase backdrop-blur-md">
-                      {ph.caption}
-                    </figcaption>
-                  </figure>
+                  <p className="flex items-end gap-3 lg:pb-1">
+                    <span aria-hidden className="text-gradient font-num text-6xl leading-none font-black">
+                      {pad(list.length)}
+                    </span>
+                    <span className="pb-1 font-tech text-xs font-semibold tracking-[0.14em] text-fg-muted uppercase">
+                      <span className="sr-only">{list.length} </span>
+                      {list.length === 1 ? "servicio" : "servicios"}
+                    </span>
+                  </p>
                 </div>
 
-                <ul className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                  {list.map((s, i) => (
-                    <li key={s.slug}>
-                      <Reveal delay={i * 80} className="h-full">
-                        <ServiceCard service={s} />
-                      </Reveal>
-                    </li>
-                  ))}
+                <ul className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-6">
+                  {list.map((s, i) => {
+                    const layout = cardLayout(list.length, i);
+                    return (
+                      <li key={s.slug} className={layout.li}>
+                        <Reveal delay={i * 80} className="h-full">
+                          <ServiceCard service={s} index={list.length > 1 ? i + 1 : undefined} wide={layout.wide} />
+                        </Reveal>
+                      </li>
+                    );
+                  })}
                 </ul>
               </Container>
             </Section>
@@ -266,8 +299,8 @@ export default function ServiciosPage() {
         })}
       </div>
 
-      {/* Cross-area support */}
-      <Section tone="contrast" aria-labelledby="areas-titulo" className="overflow-hidden">
+      {/* One team (the single place on this page that mentions the internal areas) */}
+      <Section tone="contrast" aria-labelledby="equipo-titulo" className="overflow-hidden">
         <div aria-hidden className="absolute inset-0 bg-grid-tech opacity-40 mask-fade-b" />
         <div
           aria-hidden
@@ -275,40 +308,43 @@ export default function ServiciosPage() {
           style={{ background: "var(--grad-brand)" }}
         />
         <Container className="relative">
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-end">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-center">
             <div className="max-w-3xl">
-              <Kicker>Trabajo entre áreas</Kicker>
-              <h2 id="areas-titulo" className="mt-4 font-display text-3xl leading-tight font-bold tracking-tight text-fg sm:text-4xl lg:text-[2.75rem]">
-                Un área líder y un equipo completo detrás de cada servicio
+              <Kicker>Cómo trabajamos</Kicker>
+              <h2
+                id="equipo-titulo"
+                className="mt-4 font-display text-3xl leading-tight font-bold tracking-tight text-fg sm:text-4xl lg:text-[2.75rem]"
+              >
+                Un interlocutor y un equipo completo detrás de cada servicio
               </h2>
               <p className="mt-5 font-gothic text-lg leading-relaxed text-fg-muted">
-                Cada servicio tiene un área responsable que es tu interlocutor principal. Las demás áreas intervienen
-                donde aportan: Ingeniería en la configuración y la integración, Logística en el suministro y la entrega,
-                Jurídica en los contratos y Contabilidad en la facturación y los reportes.
+                Cada servicio tiene un área líder que es tu interlocutor y responde por el resultado. Detrás trabajan
+                nuestras seis áreas, para que no tengas que coordinar varios proveedores.
               </p>
+              <Link
+                href="/nosotros/#areas"
+                className="mt-6 inline-flex items-center gap-2 font-gothic text-sm font-semibold text-accent underline-offset-4 hover:underline"
+              >
+                Conoce cómo nos organizamos
+                <ArrowRightIcon className="h-4 w-4" />
+              </Link>
             </div>
-            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {AREAS.map((a) => (
-                <li key={a.id} className="glass rounded-2xl p-4">
-                  <span className="flex items-center gap-3">
-                    <span
-                      aria-hidden
-                      className="grid h-9 w-9 shrink-0 place-items-center rounded-xl"
-                      style={{ color: a.color, background: `color-mix(in srgb, ${a.color} 18%, transparent)` }}
-                    >
-                      <a.Icon className="h-5 w-5" />
-                    </span>
-                    <span className="font-gothic text-sm font-semibold text-fg">{a.name}</span>
-                  </span>
-                  <span className="mt-2 block text-xs leading-relaxed text-fg-muted">{a.tagline}</span>
+            <ul className="grid gap-4">
+              {ONE_TEAM.map(({ title, description, Icon }, i) => (
+                <li key={title}>
+                  <Reveal delay={i * 90} className="glass flex items-start gap-4 rounded-2xl p-5">
+                    <IconTile size="sm">
+                      <Icon gradient className="h-5 w-5" />
+                    </IconTile>
+                    <div className="min-w-0">
+                      <h3 className="font-display text-base font-bold text-fg">{title}</h3>
+                      <p className="mt-1 text-sm leading-relaxed text-fg-muted">{description}</p>
+                    </div>
+                  </Reveal>
                 </li>
               ))}
             </ul>
           </div>
-
-          <Reveal className="mt-14">
-            <ServiceAreaMatrix />
-          </Reveal>
         </Container>
       </Section>
 
@@ -324,17 +360,23 @@ export default function ServiciosPage() {
           <div className="relative mt-14">
             <span
               aria-hidden
-              className="absolute top-[3.25rem] right-[12.5%] left-[12.5%] hidden h-px bg-gradient-brand opacity-60 lg:block"
+              className="absolute top-[3.5rem] right-[12.5%] left-[12.5%] hidden h-px bg-gradient-brand opacity-60 lg:block"
             />
-            <ol className="relative grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+            <ol className="relative grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
               {STEPS.map((step, i) => (
                 <li key={step.title}>
                   <Reveal delay={i * 100} className="h-full">
                     <div className="glass relative flex h-full flex-col items-center rounded-3xl p-6 text-center shadow-soft">
-                      <span className="border-gradient relative grid h-14 w-14 place-items-center rounded-full bg-surface-solid font-tech text-lg font-bold text-accent shadow-soft">
-                        {String(i + 1).padStart(2, "0")}
+                      <span
+                        aria-hidden
+                        className="border-gradient relative grid h-16 w-16 place-items-center rounded-full bg-surface-solid font-num text-2xl font-black text-accent shadow-soft"
+                      >
+                        {pad(i + 1)}
                       </span>
-                      <h3 className="mt-5 font-display text-lg font-bold text-fg">{step.title}</h3>
+                      <h3 className="mt-5 font-display text-lg font-bold text-fg">
+                        <span className="sr-only">Paso {i + 1}: </span>
+                        {step.title}
+                      </h3>
                       <p className="mt-2 text-sm leading-relaxed text-fg-muted">{step.description}</p>
                     </div>
                   </Reveal>
@@ -356,7 +398,7 @@ export default function ServiciosPage() {
         <Container>
           <QuoteCta
             title="Cuéntanos qué necesita tu empresa"
-            lead="Describe tu necesidad —equipos, puestos de trabajo, soporte, software o gestión— y te enviaremos una propuesta con alcance, actividades y entregables definidos."
+            lead="Describe tu necesidad —equipos, puestos de trabajo, soporte o software— y te enviaremos una propuesta con alcance, actividades y entregables definidos."
           />
         </Container>
       </Section>
